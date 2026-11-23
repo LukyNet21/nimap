@@ -8,10 +8,10 @@ import * as zod from 'zod';
 
 
 /**
- * @summary Lists the files attached to a location or a building
+ * @summary Lists the files attached to a record
  */
 export const ListAssetsQueryParams = zod.object({
-  "resourceType": zod.enum(['location', 'building', 'device_model']),
+  "resourceType": zod.enum(['location', 'building', 'device_model', 'floor', 'room']),
   "resourceId": zod.string()
 })
 
@@ -34,11 +34,11 @@ export const ListAssetsResponseItem = zod.object({
 export const ListAssetsResponse = zod.array(ListAssetsResponseItem)
 
 /**
- * @summary Uploads a file, optionally attaching it to a location or a building
+ * @summary Uploads a file, optionally attaching it to a record
  */
 export const UploadAssetQueryParams = zod.object({
   "title": zod.string().optional(),
-  "resourceType": zod.enum(['location', 'building', 'device_model']).optional(),
+  "resourceType": zod.enum(['location', 'building', 'device_model', 'floor', 'room']).optional(),
   "resourceId": zod.string().optional()
 })
 

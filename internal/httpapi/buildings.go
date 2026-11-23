@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/nimap-dev/nimap/internal/auth"
 	"github.com/nimap-dev/nimap/internal/db/gen"
 	"github.com/nimap-dev/nimap/internal/httpapi/apitypes"
+	"github.com/nimap-dev/nimap/internal/text"
 )
 
 type CreateBuildingRequest struct {
@@ -421,9 +423,25 @@ func RegisterBuildings(api huma.API, q *gen.Queries) {
 	) (*struct{}, error) {
 		affected, err := q.DeleteBuilding(ctx, in.ID)
 		if err != nil {
-			return nil, huma.Error500InternalServerError(
-				"building deletion failed",
-			)
+			var pgErr *pgconn.PgError
+			if !errors.As(err, &pgErr) ||
+				(pgErr.Code != "23001" && pgErr.Code != "23503") {
+				return nil, huma.Error500InternalServerError(
+					"building deletion failed",
+				)
+			}
+
+			floors, err := q.CountFloorsInBuilding(ctx, in.ID)
+			if err != nil {
+				return nil, huma.Error500InternalServerError(
+					"building deletion failed",
+				)
+			}
+
+			return nil, huma.Error409Conflict(fmt.Sprintf(
+				"building still has %s; decommission it instead of deleting it",
+				text.Plural(floors, "floor", "floors"),
+			))
 		}
 
 		if affected == 0 {

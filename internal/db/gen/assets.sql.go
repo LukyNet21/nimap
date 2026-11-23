@@ -104,7 +104,9 @@ RETURNING
   caption,
   created_at,
   updated_at,
-  device_model_id
+  device_model_id,
+  floor_id,
+  room_id
 `
 
 type CreateBuildingAssetAttachmentParams struct {
@@ -125,6 +127,8 @@ func (q *Queries) CreateBuildingAssetAttachment(ctx context.Context, arg CreateB
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeviceModelID,
+		&i.FloorID,
+		&i.RoomID,
 	)
 	return i, err
 }
@@ -141,7 +145,9 @@ RETURNING
   caption,
   created_at,
   updated_at,
-  device_model_id
+  device_model_id,
+  floor_id,
+  room_id
 `
 
 type CreateDeviceModelAssetAttachmentParams struct {
@@ -162,6 +168,49 @@ func (q *Queries) CreateDeviceModelAssetAttachment(ctx context.Context, arg Crea
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeviceModelID,
+		&i.FloorID,
+		&i.RoomID,
+	)
+	return i, err
+}
+
+const createFloorAssetAttachment = `-- name: CreateFloorAssetAttachment :one
+INSERT INTO asset_attachments (asset_id, floor_id)
+VALUES ($1, $2)
+RETURNING
+  id,
+  asset_id,
+  location_id,
+  building_id,
+  position,
+  caption,
+  created_at,
+  updated_at,
+  device_model_id,
+  floor_id,
+  room_id
+`
+
+type CreateFloorAssetAttachmentParams struct {
+	AssetID uuid.UUID
+	FloorID *uuid.UUID
+}
+
+func (q *Queries) CreateFloorAssetAttachment(ctx context.Context, arg CreateFloorAssetAttachmentParams) (AssetAttachment, error) {
+	row := q.db.QueryRow(ctx, createFloorAssetAttachment, arg.AssetID, arg.FloorID)
+	var i AssetAttachment
+	err := row.Scan(
+		&i.ID,
+		&i.AssetID,
+		&i.LocationID,
+		&i.BuildingID,
+		&i.Position,
+		&i.Caption,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeviceModelID,
+		&i.FloorID,
+		&i.RoomID,
 	)
 	return i, err
 }
@@ -178,7 +227,9 @@ RETURNING
   caption,
   created_at,
   updated_at,
-  device_model_id
+  device_model_id,
+  floor_id,
+  room_id
 `
 
 type CreateLocationAssetAttachmentParams struct {
@@ -199,6 +250,49 @@ func (q *Queries) CreateLocationAssetAttachment(ctx context.Context, arg CreateL
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeviceModelID,
+		&i.FloorID,
+		&i.RoomID,
+	)
+	return i, err
+}
+
+const createRoomAssetAttachment = `-- name: CreateRoomAssetAttachment :one
+INSERT INTO asset_attachments (asset_id, room_id)
+VALUES ($1, $2)
+RETURNING
+  id,
+  asset_id,
+  location_id,
+  building_id,
+  position,
+  caption,
+  created_at,
+  updated_at,
+  device_model_id,
+  floor_id,
+  room_id
+`
+
+type CreateRoomAssetAttachmentParams struct {
+	AssetID uuid.UUID
+	RoomID  *uuid.UUID
+}
+
+func (q *Queries) CreateRoomAssetAttachment(ctx context.Context, arg CreateRoomAssetAttachmentParams) (AssetAttachment, error) {
+	row := q.db.QueryRow(ctx, createRoomAssetAttachment, arg.AssetID, arg.RoomID)
+	var i AssetAttachment
+	err := row.Scan(
+		&i.ID,
+		&i.AssetID,
+		&i.LocationID,
+		&i.BuildingID,
+		&i.Position,
+		&i.Caption,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeviceModelID,
+		&i.FloorID,
+		&i.RoomID,
 	)
 	return i, err
 }
@@ -447,6 +541,83 @@ func (q *Queries) ListDeviceModelAssets(ctx context.Context, deviceModelID *uuid
 	return items, nil
 }
 
+const listFloorAssets = `-- name: ListFloorAssets :many
+SELECT
+  aa.id,
+  aa.position,
+  aa.caption,
+  a.id AS asset_id,
+  a.storage_path,
+  a.title,
+  a.original_filename,
+  a.content_type,
+  a.type,
+  a.byte_size,
+  a.checksum,
+  a.width,
+  a.height,
+  a.created_at,
+  a.updated_at
+FROM asset_attachments aa
+JOIN assets a ON a.id = aa.asset_id
+WHERE aa.floor_id = $1
+ORDER BY aa.position, aa.created_at
+`
+
+type ListFloorAssetsRow struct {
+	ID               uuid.UUID
+	Position         int32
+	Caption          *string
+	AssetID          uuid.UUID
+	StoragePath      string
+	Title            string
+	OriginalFilename string
+	ContentType      string
+	Type             AssetType
+	ByteSize         int64
+	Checksum         []byte
+	Width            *int32
+	Height           *int32
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+func (q *Queries) ListFloorAssets(ctx context.Context, floorID *uuid.UUID) ([]ListFloorAssetsRow, error) {
+	rows, err := q.db.Query(ctx, listFloorAssets, floorID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFloorAssetsRow
+	for rows.Next() {
+		var i ListFloorAssetsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Position,
+			&i.Caption,
+			&i.AssetID,
+			&i.StoragePath,
+			&i.Title,
+			&i.OriginalFilename,
+			&i.ContentType,
+			&i.Type,
+			&i.ByteSize,
+			&i.Checksum,
+			&i.Width,
+			&i.Height,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listImageAssets = `-- name: ListImageAssets :many
 SELECT id, storage_path, width
 FROM assets
@@ -530,6 +701,83 @@ func (q *Queries) ListLocationAssets(ctx context.Context, locationID *uuid.UUID)
 	var items []ListLocationAssetsRow
 	for rows.Next() {
 		var i ListLocationAssetsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Position,
+			&i.Caption,
+			&i.AssetID,
+			&i.StoragePath,
+			&i.Title,
+			&i.OriginalFilename,
+			&i.ContentType,
+			&i.Type,
+			&i.ByteSize,
+			&i.Checksum,
+			&i.Width,
+			&i.Height,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRoomAssets = `-- name: ListRoomAssets :many
+SELECT
+  aa.id,
+  aa.position,
+  aa.caption,
+  a.id AS asset_id,
+  a.storage_path,
+  a.title,
+  a.original_filename,
+  a.content_type,
+  a.type,
+  a.byte_size,
+  a.checksum,
+  a.width,
+  a.height,
+  a.created_at,
+  a.updated_at
+FROM asset_attachments aa
+JOIN assets a ON a.id = aa.asset_id
+WHERE aa.room_id = $1
+ORDER BY aa.position, aa.created_at
+`
+
+type ListRoomAssetsRow struct {
+	ID               uuid.UUID
+	Position         int32
+	Caption          *string
+	AssetID          uuid.UUID
+	StoragePath      string
+	Title            string
+	OriginalFilename string
+	ContentType      string
+	Type             AssetType
+	ByteSize         int64
+	Checksum         []byte
+	Width            *int32
+	Height           *int32
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+func (q *Queries) ListRoomAssets(ctx context.Context, roomID *uuid.UUID) ([]ListRoomAssetsRow, error) {
+	rows, err := q.db.Query(ctx, listRoomAssets, roomID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRoomAssetsRow
+	for rows.Next() {
+		var i ListRoomAssetsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Position,

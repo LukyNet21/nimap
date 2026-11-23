@@ -6,6 +6,7 @@ import {
   useGetBuilding,
   useUpdateBuildingStatus,
 } from '#/api/buildings/buildings'
+import { useListFloors } from '#/api/floors/floors'
 import { useGetLocation } from '#/api/locations/locations'
 import { AssetList } from '#/components/asset-list'
 import {
@@ -16,9 +17,11 @@ import {
   DetailMeta,
   DetailNote,
 } from '#/components/detail-list'
+import { LifecycleBadge } from '#/components/lifecycle-badge'
 import { LifecycleStatusSelect } from '#/components/lifecycle-status-select'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
 import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
+import { RelatedLink, RelatedList } from '#/components/related-list'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,13 +45,13 @@ import type { LifecycleStatus } from '#/lib/lifecycle'
 import { useWorldMap } from '#/lib/map'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Crosshair, Pencil, Trash2 } from 'lucide-react'
+import { Crosshair, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as zod from 'zod'
 
 /** The tabs this page has; anything else in the address falls back to the first. */
-const TABS = ['overview', 'files'] as const
+const TABS = ['overview', 'floors', 'files'] as const
 type Tab = (typeof TABS)[number]
 
 export const Route = createFileRoute(
@@ -78,6 +81,8 @@ function ViewBuilding() {
     resourceId: buildingId,
   })
   const assets = assetsData?.status === 200 ? assetsData.data : undefined
+  const { data: floorsData } = useListFloors({ buildingId })
+  const floors = floorsData?.status === 200 ? floorsData.data : undefined
 
   const building = data?.status === 200 ? data.data : undefined
   const [longitude, latitude] = building?.representativePoint.coordinates ?? []
@@ -250,6 +255,9 @@ function ViewBuilding() {
               <RecordTab value="overview">
                 {t('common:tabs.overview')}
               </RecordTab>
+              <RecordTab value="floors" count={floors?.length}>
+                {t('tabs.floors')}
+              </RecordTab>
               <RecordTab value="files" count={assets?.length}>
                 {t('common:tabs.files')}
               </RecordTab>
@@ -274,6 +282,9 @@ function ViewBuilding() {
                 <Detail label={t('fields.position')}>
                   {latitude.toFixed(5)}, {longitude.toFixed(5)}
                 </Detail>
+                <Detail label={t('fields.floors')}>
+                  <span className="tabular-nums">{floors?.length ?? '–'}</span>
+                </Detail>
               </DetailList>
 
               {building.notes && (
@@ -286,6 +297,47 @@ function ViewBuilding() {
                 createdAt={building.createdAt}
                 updatedAt={building.updatedAt}
               />
+            </DetailGrid>
+          </TabsContent>
+
+          <TabsContent value="floors">
+            <DetailGrid>
+              <RelatedList
+                title={t('fields.floors')}
+                count={floors?.length}
+                empty={t('floors.empty')}
+                action={
+                  canWrite && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      render={
+                        <Link
+                          to="/buildings/$buildingId/floors/new"
+                          params={{ buildingId }}
+                        />
+                      }
+                      nativeButton={false}
+                    >
+                      <Plus />
+                      {t('floors.add')}
+                    </Button>
+                  )
+                }
+              >
+                {floors?.map((floor) => (
+                  <li key={floor.id}>
+                    <RelatedLink
+                      to="/floors/$floorId"
+                      params={{ floorId: floor.id }}
+                      meta={<LifecycleBadge status={floor.status} />}
+                    >
+                      <span className="tabular-nums">{`${floor.number} · `}</span>
+                      {floor.name}
+                    </RelatedLink>
+                  </li>
+                ))}
+              </RelatedList>
             </DetailGrid>
           </TabsContent>
 

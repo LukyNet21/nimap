@@ -50,6 +50,9 @@ func NewAPI(router chi.Router, version string, pool *pgxpool.Pool, sessions *scs
 	RegisterDeviceModels(api, q)
 	RegisterDevices(api, q, pool)
 	RegisterManufacturers(api, q)
+	RegisterFloors(api, q)
+	RegisterRooms(api, q)
+	RegisterRoomTypes(api, q)
 
 	// The middleware decides access from each operation's metadata; the
 	// document says the same, so a client sees which operations take a key.

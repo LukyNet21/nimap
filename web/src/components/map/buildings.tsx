@@ -2,36 +2,55 @@ import { useListBuildings } from '#/api/buildings/buildings'
 import type { listBuildingsResponse } from '#/api/buildings/buildings'
 import { Layer, Source } from 'react-map-gl/maplibre'
 import { useMapColors } from './colors'
+import { useMatchRoute } from '@tanstack/react-router'
+import { useViewedFloor } from './floor'
 
-function convertBuildings(data: listBuildingsResponse) {
+function toFeatures(data: listBuildingsResponse) {
   if (data.status !== 200) return
 
-  return {
-    type: 'FeatureCollection' as const,
-    features: data.data.map((building) => ({
-      type: 'Feature' as const,
-      properties: {
-        name: building.name,
-        id: building.id,
-        status: building.status,
-      },
-      geometry: building.footprint,
-    })),
-  }
+  return data.data.flatMap((building) => ({
+    type: 'Feature' as const,
+    properties: {
+      name: building.name,
+      id: building.id,
+      status: building.status,
+    },
+    geometry: building.footprint,
+  }))
 }
 
 export function BuildingsSource() {
   const colors = useMapColors()
+  const matchRoute = useMatchRoute()
+  const viewed = matchRoute({ to: '/buildings/$buildingId' })
+  const edited = matchRoute({ to: '/buildings/$buildingId/edit' })
+  const { buildingId: floorBuildingId } = useViewedFloor()
   const { data } = useListBuildings(undefined, {
     query: {
-      select: convertBuildings,
+      select: toFeatures,
     },
   })
 
-  if (!data) return null
+  const selectedId = viewed ? viewed.buildingId : undefined
+
+  const hiddenId = edited ? edited.buildingId : floorBuildingId
 
   return (
-    <Source type="geojson" data={data}>
+    <Source
+      type="geojson"
+      data={{
+        type: 'FeatureCollection',
+        features: (data ?? [])
+          .filter((feature) => feature.properties.id !== hiddenId)
+          .map((feature) => ({
+            ...feature,
+            properties: {
+              ...feature.properties,
+              selected: feature.properties.id === selectedId,
+            },
+          })),
+      }}
+    >
       <Layer
         id="buildings"
         type="fill"

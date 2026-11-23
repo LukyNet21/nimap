@@ -653,6 +653,8 @@ type AssetAttachment struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeviceModelID *uuid.UUID
+	FloorID       *uuid.UUID
+	RoomID        *uuid.UUID
 }
 
 type AuthApiKey struct {
@@ -776,6 +778,17 @@ type DeviceType struct {
 	CodeNext   int32
 }
 
+type Floor struct {
+	ID         uuid.UUID
+	BuildingID uuid.UUID
+	Name       string
+	Number     int16
+	Elevation  *float64
+	Status     LifecycleStatus
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Location struct {
 	ID                  uuid.UUID
 	ParentID            *uuid.UUID
@@ -797,6 +810,31 @@ type Manufacturer struct {
 	Name      string
 	Website   *string
 	Notes     *string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Room struct {
+	ID          uuid.UUID
+	FloorID     uuid.UUID
+	RoomTypeID  *uuid.UUID
+	Name        string
+	Number      *string
+	Description *string
+	Department  *string
+	Notes       *string
+	Outline     interface{}
+	Status      LifecycleStatus
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type RoomType struct {
+	ID        uuid.UUID
+	Code      string
+	Name      string
+	Icon      string
+	SortOrder int16
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }

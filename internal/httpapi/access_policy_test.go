@@ -65,6 +65,25 @@ var wantPolicy = map[string]policy{
 	// device types
 	"list-device-types": {permission: auth.ReadRecords},
 
+	// floors
+	"get-floor":           {permission: auth.ReadRecords},
+	"list-floors":         {permission: auth.ReadRecords},
+	"create-floor":        {permission: auth.WriteRecords},
+	"update-floor":        {permission: auth.WriteRecords},
+	"update-floor-status": {permission: auth.WriteRecords},
+	"delete-floor":        {permission: auth.WriteRecords},
+
+	// rooms
+	"get-room":           {permission: auth.ReadRecords},
+	"list-rooms":         {permission: auth.ReadRecords},
+	"create-room":        {permission: auth.WriteRecords},
+	"update-room":        {permission: auth.WriteRecords},
+	"update-room-status": {permission: auth.WriteRecords},
+	"delete-room":        {permission: auth.WriteRecords},
+
+	// room types
+	"list-room-types": {permission: auth.ReadRecords},
+
 	// device models
 	"get-device-model":           {permission: auth.ReadRecords},
 	"list-device-models":         {permission: auth.ReadRecords},

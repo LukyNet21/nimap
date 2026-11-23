@@ -8,12 +8,14 @@ import { useTranslation } from 'react-i18next'
  * unfilled requirement.
  */
 export function AreaField({
+  label,
   polygon,
   isDrawing,
   isSuspended = false,
   onDraw,
   onStop,
 }: {
+  label?: string
   polygon: MultiPolygon | undefined
   isDrawing: boolean
   isSuspended?: boolean
@@ -25,7 +27,7 @@ export function AreaField({
 
   return (
     <Field>
-      <FieldLabel>{t('area.label')}</FieldLabel>
+      <FieldLabel>{label ?? t('area.label')}</FieldLabel>
       <div className="flex items-center justify-between gap-2 rounded-lg border p-2 text-sm">
         {parts > 0 ? (
           <span>

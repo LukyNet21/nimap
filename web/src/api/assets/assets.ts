@@ -93,7 +93,7 @@ export const getListAssetsUrl = (params: ListAssetsParams,) => {
 }
 
 /**
- * @summary Lists the files attached to a location or a building
+ * @summary Lists the files attached to a record
  */
 export const listAssets = async (params: ListAssetsParams, options?: RequestInit): Promise<listAssetsResponse> => {
 
@@ -171,7 +171,7 @@ export function useListAssets<TData = Awaited<ReturnType<typeof listAssets>>, TE
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Lists the files attached to a location or a building
+ * @summary Lists the files attached to a record
  */
 
 export function useListAssets<TData = Awaited<ReturnType<typeof listAssets>>, TError = ErrorModel>(
@@ -226,7 +226,7 @@ export const getUploadAssetUrl = (params?: UploadAssetParams,) => {
 }
 
 /**
- * @summary Uploads a file, optionally attaching it to a location or a building
+ * @summary Uploads a file, optionally attaching it to a record
  */
 export const uploadAsset = async (uploadAssetBody: Blob,
     params?: UploadAssetParams, options?: RequestInit): Promise<uploadAssetResponse> => {
@@ -283,7 +283,7 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
     export type UploadAssetMutationError = ErrorModel
 
     /**
- * @summary Uploads a file, optionally attaching it to a location or a building
+ * @summary Uploads a file, optionally attaching it to a record
  */
 export const useUploadAsset = <TError = ErrorModel,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAsset>>, TError,{data: Blob;params?: UploadAssetParams}, TContext>, fetch?: RequestInit}

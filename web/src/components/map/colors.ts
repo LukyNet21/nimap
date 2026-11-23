@@ -6,8 +6,18 @@ import { useResolvedTheme } from '#/lib/theme'
  * on a dark halo over the dark one.
  */
 const MAP_COLORS = {
-  light: { label: '#1f2937', halo: '#ffffff', location: '#0d9488' },
-  dark: { label: '#f4f4f5', halo: '#18181b', location: '#2dd4bf' },
+  light: {
+    label: '#1f2937',
+    halo: '#ffffff',
+    location: '#0d9488',
+    room: '#4f46e5',
+  },
+  dark: {
+    label: '#f4f4f5',
+    halo: '#18181b',
+    location: '#2dd4bf',
+    room: '#818cf8',
+  },
 }
 
 export function useMapColors() {

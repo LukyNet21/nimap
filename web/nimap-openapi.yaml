@@ -121,6 +121,17 @@ components:
       required:
         - password
       type: object
+    BuildingRef:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
     BuildingResponse:
       additionalProperties: false
       properties:
@@ -381,6 +392,43 @@ components:
         - name
         - status
       type: object
+    CreateFloorRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/CreateFloorRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        buildingId:
+          description: The building the floor belongs to; it cannot be changed later
+          type: string
+        elevation:
+          description: Height of the floor level in metres
+          format: double
+          type: number
+        name:
+          minLength: 1
+          type: string
+        number:
+          description: Unique within the building; 0 is usually the ground floor and basements are negative
+          format: int32
+          type: integer
+        status:
+          enum:
+            - planned
+            - active
+            - decommissioned
+            - archived
+          type: string
+      required:
+        - buildingId
+        - name
+        - number
+        - status
+      type: object
     CreateLocationRequest:
       additionalProperties: false
       properties:
@@ -414,6 +462,49 @@ components:
             - archived
           type: string
       required:
+        - name
+        - status
+      type: object
+    CreateRoomRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/CreateRoomRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        department:
+          description: Department or person responsible for the room
+          type: string
+        description:
+          type: string
+        floorId:
+          description: The floor the room is on; it cannot be changed later
+          type: string
+        name:
+          minLength: 1
+          type: string
+        notes:
+          type: string
+        number:
+          description: The room number as it is written on the door
+          type: string
+        outline:
+          $ref: "#/components/schemas/MultiPolygon"
+          description: The shape of the room in [longitude, latitude]
+        roomTypeId:
+          type: string
+        status:
+          enum:
+            - planned
+            - active
+            - decommissioned
+            - archived
+          type: string
+      required:
+        - floorId
         - name
         - status
       type: object
@@ -775,6 +866,72 @@ components:
           format: uri
           type: string
       type: object
+    FloorRef:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        number:
+          format: int32
+          type: integer
+      required:
+        - id
+        - name
+        - number
+      type: object
+    FloorResponse:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/FloorResponse.json
+          format: uri
+          readOnly: true
+          type: string
+        building:
+          $ref: "#/components/schemas/BuildingRef"
+        createdAt:
+          format: date-time
+          type: string
+        elevation:
+          description: Height of the floor level in metres
+          format: double
+          type: number
+        id:
+          type: string
+        name:
+          type: string
+        number:
+          description: Order of the floor in its building; 0 is usually the ground floor and basements are negative
+          format: int32
+          type: integer
+        roomCount:
+          description: Rooms on the floor, whatever their status
+          format: int64
+          type: integer
+        status:
+          enum:
+            - planned
+            - active
+            - decommissioned
+            - archived
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+        - id
+        - building
+        - name
+        - number
+        - roomCount
+        - status
+        - createdAt
+        - updatedAt
+      type: object
     Identity:
       additionalProperties: false
       properties:
@@ -1134,6 +1291,101 @@ components:
       required:
         - newPassword
       type: object
+    RoomResponse:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/RoomResponse.json
+          format: uri
+          readOnly: true
+          type: string
+        building:
+          $ref: "#/components/schemas/BuildingRef"
+        createdAt:
+          format: date-time
+          type: string
+        department:
+          description: Department or person responsible for the room
+          type: string
+        description:
+          type: string
+        floor:
+          $ref: "#/components/schemas/FloorRef"
+        id:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+        number:
+          description: The room number as it is written on the door
+          type: string
+        outline:
+          $ref: "#/components/schemas/MultiPolygon"
+          description: The shape of the room in [longitude, latitude]; omit for a room nobody has drawn yet
+        roomType:
+          $ref: "#/components/schemas/RoomTypeRef"
+        status:
+          enum:
+            - planned
+            - active
+            - decommissioned
+            - archived
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+        - id
+        - floor
+        - building
+        - name
+        - status
+        - createdAt
+        - updatedAt
+      type: object
+    RoomTypeRef:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        icon:
+          description: A lucide icon name
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - code
+        - name
+        - icon
+      type: object
+    RoomTypeResponse:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        icon:
+          description: A lucide icon name
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        sortOrder:
+          format: int32
+          type: integer
+      required:
+        - id
+        - code
+        - name
+        - icon
+        - sortOrder
+      type: object
     SuggestLocationRequest:
       additionalProperties: false
       properties:
@@ -1425,6 +1677,51 @@ components:
       required:
         - status
       type: object
+    UpdateFloorRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/UpdateFloorRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        elevation:
+          description: Height of the floor level in metres
+          format: double
+          type: number
+        name:
+          minLength: 1
+          type: string
+        number:
+          description: Unique within the building; 0 is usually the ground floor and basements are negative
+          format: int32
+          type: integer
+      required:
+        - name
+        - number
+      type: object
+    UpdateFloorStatusRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/UpdateFloorStatusRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        status:
+          enum:
+            - planned
+            - active
+            - decommissioned
+            - archived
+          type: string
+      required:
+        - status
+      type: object
     UpdateLocationRequest:
       additionalProperties: false
       properties:
@@ -1492,6 +1789,57 @@ components:
           type: string
       required:
         - newPassword
+      type: object
+    UpdateRoomRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/UpdateRoomRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        department:
+          description: Department or person responsible for the room
+          type: string
+        description:
+          type: string
+        name:
+          minLength: 1
+          type: string
+        notes:
+          type: string
+        number:
+          description: The room number as it is written on the door
+          type: string
+        outline:
+          $ref: "#/components/schemas/MultiPolygon"
+          description: The shape of the room in [longitude, latitude]; omit to remove it
+        roomTypeId:
+          type: string
+      required:
+        - name
+      type: object
+    UpdateRoomStatusRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/UpdateRoomStatusRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        status:
+          enum:
+            - planned
+            - active
+            - decommissioned
+            - archived
+          type: string
+      required:
+        - status
       type: object
     UpdateUserInputBody:
       additionalProperties: false
@@ -1835,6 +2183,8 @@ paths:
               - location
               - building
               - device_model
+              - floor
+              - room
             type: string
         - explode: false
           in: query
@@ -1860,7 +2210,7 @@ paths:
       security:
         - session: []
         - apiKey: []
-      summary: Lists the files attached to a location or a building
+      summary: Lists the files attached to a record
       tags:
         - assets
     post:
@@ -1884,6 +2234,8 @@ paths:
               - location
               - building
               - device_model
+              - floor
+              - room
             type: string
         - explode: false
           in: query
@@ -1914,7 +2266,7 @@ paths:
       security:
         - session: []
         - apiKey: []
-      summary: Uploads a file, optionally attaching it to a location or a building
+      summary: Uploads a file, optionally attaching it to a record
       tags:
         - assets
   /api/assets/{id}/content:
@@ -2871,6 +3223,198 @@ paths:
       summary: Updates the status of the device with the provided id
       tags:
         - devices
+  /api/floors:
+    get:
+      operationId: list-floors
+      parameters:
+        - description: Lifecycle statuses to include. Defaults to planned and active.
+          explode: false
+          in: query
+          name: status
+          schema:
+            description: Lifecycle statuses to include. Defaults to planned and active.
+            items:
+              enum:
+                - planned
+                - active
+                - decommissioned
+                - archived
+              type: string
+            type: array
+        - description: Only return the floors of this building.
+          explode: false
+          in: query
+          name: buildingId
+          schema:
+            description: Only return the floors of this building.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/FloorResponse"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns all floors, optionally narrowed to a single building
+      tags:
+        - floors
+    post:
+      operationId: create-floor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFloorRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorResponse"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Creates a floor in a building
+      tags:
+        - floors
+  /api/floors/{id}:
+    delete:
+      description: Refused while the floor has any room.
+      operationId: delete-floor
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Deletes the floor with the provided id
+      tags:
+        - floors
+    get:
+      operationId: get-floor
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns the floor with the provided id
+      tags:
+        - floors
+    put:
+      operationId: update-floor
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFloorRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Updates the floor with the provided id
+      tags:
+        - floors
+  /api/floors/{id}/status:
+    patch:
+      operationId: update-floor-status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFloorStatusRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Updates the status of the floor with the provided id
+      tags:
+        - floors
   /api/locations:
     get:
       operationId: list-locations
@@ -3219,4 +3763,233 @@ paths:
       summary: Updates the manufacturer with the provided id
       tags:
         - manufacturers
+  /api/room-types:
+    get:
+      operationId: list-room-types
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/RoomTypeResponse"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns all room types
+      tags:
+        - room-types
+  /api/rooms:
+    get:
+      operationId: list-rooms
+      parameters:
+        - description: Lifecycle statuses to include. Defaults to planned and active.
+          explode: false
+          in: query
+          name: status
+          schema:
+            description: Lifecycle statuses to include. Defaults to planned and active.
+            items:
+              enum:
+                - planned
+                - active
+                - decommissioned
+                - archived
+              type: string
+            type: array
+        - description: Only return the rooms on this floor.
+          explode: false
+          in: query
+          name: floorId
+          schema:
+            description: Only return the rooms on this floor.
+            type: string
+        - description: Only return the rooms in this building, on any of its floors.
+          explode: false
+          in: query
+          name: buildingId
+          schema:
+            description: Only return the rooms in this building, on any of its floors.
+            type: string
+        - description: Only return rooms of this type.
+          explode: false
+          in: query
+          name: roomTypeId
+          schema:
+            description: Only return rooms of this type.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/RoomResponse"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns all rooms, optionally narrowed to a floor, building or type
+      tags:
+        - rooms
+    post:
+      operationId: create-room
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoomRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomResponse"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Creates a room on a floor
+      tags:
+        - rooms
+  /api/rooms/{id}:
+    delete:
+      operationId: delete-room
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Deletes the room with the provided id
+      tags:
+        - rooms
+    get:
+      operationId: get-room
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns the room with the provided id
+      tags:
+        - rooms
+    put:
+      operationId: update-room
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoomRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Updates the room with the provided id
+      tags:
+        - rooms
+  /api/rooms/{id}/status:
+    patch:
+      operationId: update-room-status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoomStatusRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Updates the status of the room with the provided id
+      tags:
+        - rooms
 

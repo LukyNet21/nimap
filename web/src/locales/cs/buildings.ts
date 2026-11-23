@@ -6,6 +6,14 @@ export default {
     address: 'Adresa',
     position: 'Poloha',
     notes: 'Poznámky',
+    floors: 'Podlaží',
+  },
+  tabs: {
+    floors: 'Podlaží',
+  },
+  floors: {
+    empty: 'V této budově zatím nejsou žádná podlaží.',
+    add: 'Přidat podlaží',
   },
   list: {
     title: 'Budovy',

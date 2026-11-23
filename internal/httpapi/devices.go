@@ -17,6 +17,7 @@ import (
 	"github.com/nimap-dev/nimap/internal/auth"
 	"github.com/nimap-dev/nimap/internal/db/gen"
 	"github.com/nimap-dev/nimap/internal/httpapi/apitypes"
+	"github.com/nimap-dev/nimap/internal/utils"
 )
 
 const codeAllocationAttempts = 5
@@ -156,9 +157,9 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 
 		rows, err := q.ListDevices(ctx, gen.ListDevicesParams{
 			Statuses:       apitypes.LifecycleStatusStrings(statuses),
-			DeviceTypeID:   uuidFilter(in.DeviceTypeID),
-			DeviceModelID:  uuidFilter(in.DeviceModelID),
-			ManufacturerID: uuidFilter(in.ManufacturerID),
+			DeviceTypeID:   utils.UUIDFilter(in.DeviceTypeID),
+			DeviceModelID:  utils.UUIDFilter(in.DeviceModelID),
+			ManufacturerID: utils.UUIDFilter(in.ManufacturerID),
 		})
 		if err != nil {
 			return nil, huma.Error500InternalServerError("device list failed")
@@ -492,16 +493,6 @@ func deviceCheckError(err error) error {
 	default:
 		return nil
 	}
-}
-
-// uuidFilter turns an optional uuid query parameter, the nil uuid when it was
-// left out, into the nullable argument the list queries take.
-func uuidFilter(id uuid.UUID) *uuid.UUID {
-	if id == uuid.Nil {
-		return nil
-	}
-
-	return &id
 }
 
 // getDeviceResponse reads a device together with its type, model and

@@ -9,12 +9,16 @@ const (
 	ResourceTypeLocation    ResourceType = "location"
 	ResourceTypeBuilding    ResourceType = "building"
 	ResourceTypeDeviceModel ResourceType = "device_model"
+	ResourceTypeFloor       ResourceType = "floor"
+	ResourceTypeRoom        ResourceType = "room"
 )
 
 var ResourceTypes = []ResourceType{
 	ResourceTypeLocation,
 	ResourceTypeBuilding,
 	ResourceTypeDeviceModel,
+	ResourceTypeFloor,
+	ResourceTypeRoom,
 }
 
 func (ResourceType) Schema(r huma.Registry) *huma.Schema {

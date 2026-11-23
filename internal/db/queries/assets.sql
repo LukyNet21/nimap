@@ -123,6 +123,50 @@ JOIN assets a ON a.id = aa.asset_id
 WHERE aa.device_model_id = sqlc.arg(device_model_id)
 ORDER BY aa.position, aa.created_at;
 
+-- name: ListFloorAssets :many
+SELECT
+  aa.id,
+  aa.position,
+  aa.caption,
+  a.id AS asset_id,
+  a.storage_path,
+  a.title,
+  a.original_filename,
+  a.content_type,
+  a.type,
+  a.byte_size,
+  a.checksum,
+  a.width,
+  a.height,
+  a.created_at,
+  a.updated_at
+FROM asset_attachments aa
+JOIN assets a ON a.id = aa.asset_id
+WHERE aa.floor_id = sqlc.arg(floor_id)
+ORDER BY aa.position, aa.created_at;
+
+-- name: ListRoomAssets :many
+SELECT
+  aa.id,
+  aa.position,
+  aa.caption,
+  a.id AS asset_id,
+  a.storage_path,
+  a.title,
+  a.original_filename,
+  a.content_type,
+  a.type,
+  a.byte_size,
+  a.checksum,
+  a.width,
+  a.height,
+  a.created_at,
+  a.updated_at
+FROM asset_attachments aa
+JOIN assets a ON a.id = aa.asset_id
+WHERE aa.room_id = sqlc.arg(room_id)
+ORDER BY aa.position, aa.created_at;
+
 -- name: CreateLocationAssetAttachment :one
 INSERT INTO asset_attachments (asset_id, location_id)
 VALUES (sqlc.arg(asset_id), sqlc.arg(location_id))
@@ -135,7 +179,9 @@ RETURNING
   caption,
   created_at,
   updated_at,
-  device_model_id;
+  device_model_id,
+  floor_id,
+  room_id;
 
 -- name: CreateBuildingAssetAttachment :one
 INSERT INTO asset_attachments (asset_id, building_id)
@@ -149,7 +195,9 @@ RETURNING
   caption,
   created_at,
   updated_at,
-  device_model_id;
+  device_model_id,
+  floor_id,
+  room_id;
 
 -- name: CreateDeviceModelAssetAttachment :one
 INSERT INTO asset_attachments (asset_id, device_model_id)
@@ -163,7 +211,41 @@ RETURNING
   caption,
   created_at,
   updated_at,
-  device_model_id;
+  device_model_id,
+  floor_id,
+  room_id;
+
+-- name: CreateFloorAssetAttachment :one
+INSERT INTO asset_attachments (asset_id, floor_id)
+VALUES (sqlc.arg(asset_id), sqlc.arg(floor_id))
+RETURNING
+  id,
+  asset_id,
+  location_id,
+  building_id,
+  position,
+  caption,
+  created_at,
+  updated_at,
+  device_model_id,
+  floor_id,
+  room_id;
+
+-- name: CreateRoomAssetAttachment :one
+INSERT INTO asset_attachments (asset_id, room_id)
+VALUES (sqlc.arg(asset_id), sqlc.arg(room_id))
+RETURNING
+  id,
+  asset_id,
+  location_id,
+  building_id,
+  position,
+  caption,
+  created_at,
+  updated_at,
+  device_model_id,
+  floor_id,
+  room_id;
 
 -- name: DeleteAssetAttachment :one
 DELETE FROM asset_attachments

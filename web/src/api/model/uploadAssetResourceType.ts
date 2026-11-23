@@ -12,4 +12,6 @@ export const UploadAssetResourceType = {
   location: 'location',
   building: 'building',
   device_model: 'device_model',
+  floor: 'floor',
+  room: 'room',
 } as const;

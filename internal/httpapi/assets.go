@@ -111,7 +111,7 @@ func RegisterAssets(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store *med
 		OperationID:   "upload-asset",
 		Method:        http.MethodPost,
 		Path:          "/api/assets",
-		Summary:       "Uploads a file, optionally attaching it to a location or a building",
+		Summary:       "Uploads a file, optionally attaching it to a record",
 		Tags:          []string{"assets"},
 		DefaultStatus: http.StatusCreated,
 		Metadata: map[string]any{
@@ -260,6 +260,16 @@ func RegisterAssets(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store *med
 					AssetID:       asset.ID,
 					DeviceModelID: &in.ResourceID,
 				})
+			case apitypes.ResourceTypeFloor:
+				_, err = qtx.CreateFloorAssetAttachment(ctx, gen.CreateFloorAssetAttachmentParams{
+					AssetID: asset.ID,
+					FloorID: &in.ResourceID,
+				})
+			case apitypes.ResourceTypeRoom:
+				_, err = qtx.CreateRoomAssetAttachment(ctx, gen.CreateRoomAssetAttachmentParams{
+					AssetID: asset.ID,
+					RoomID:  &in.ResourceID,
+				})
 			}
 
 			if err != nil {
@@ -386,7 +396,7 @@ func RegisterAssets(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store *med
 		OperationID: "list-assets",
 		Method:      http.MethodGet,
 		Path:        "/api/assets",
-		Summary:     "Lists the files attached to a location or a building",
+		Summary:     "Lists the files attached to a record",
 		Tags:        []string{"assets"},
 		Metadata:    map[string]any{requirePermissionMetaKey: auth.ReadRecords},
 	}, func(
@@ -444,6 +454,52 @@ func RegisterAssets(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store *med
 			}
 		case apitypes.ResourceTypeDeviceModel:
 			rows, err := q.ListDeviceModelAssets(ctx, &in.ResourceID)
+			if err != nil {
+				return nil, huma.Error500InternalServerError("asset list failed")
+			}
+
+			for _, row := range rows {
+				body = append(body, AssetAttachmentResponse{
+					ID:      row.ID,
+					Caption: row.Caption,
+					Asset: AssetResponse{
+						ID:               row.AssetID,
+						Title:            row.Title,
+						OriginalFilename: row.OriginalFilename,
+						ContentType:      row.ContentType,
+						Type:             apitypes.AssetType(row.Type),
+						ByteSize:         row.ByteSize,
+						Width:            row.Width,
+						Height:           row.Height,
+						CreatedAt:        row.CreatedAt,
+					},
+				})
+			}
+		case apitypes.ResourceTypeFloor:
+			rows, err := q.ListFloorAssets(ctx, &in.ResourceID)
+			if err != nil {
+				return nil, huma.Error500InternalServerError("asset list failed")
+			}
+
+			for _, row := range rows {
+				body = append(body, AssetAttachmentResponse{
+					ID:      row.ID,
+					Caption: row.Caption,
+					Asset: AssetResponse{
+						ID:               row.AssetID,
+						Title:            row.Title,
+						OriginalFilename: row.OriginalFilename,
+						ContentType:      row.ContentType,
+						Type:             apitypes.AssetType(row.Type),
+						ByteSize:         row.ByteSize,
+						Width:            row.Width,
+						Height:           row.Height,
+						CreatedAt:        row.CreatedAt,
+					},
+				})
+			}
+		case apitypes.ResourceTypeRoom:
+			rows, err := q.ListRoomAssets(ctx, &in.ResourceID)
 			if err != nil {
 				return nil, huma.Error500InternalServerError("asset list failed")
 			}
@@ -541,7 +597,7 @@ func attachmentCheckError(err error) error {
 
 	switch pgErr.Code {
 	case "23503":
-		return huma.Error422UnprocessableEntity("no such location or building")
+		return huma.Error422UnprocessableEntity("the record to attach the file to does not exist")
 	case "23505":
 		return huma.Error409Conflict("that file is already attached to this one")
 	default:

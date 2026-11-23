@@ -6,6 +6,14 @@ export default {
     address: 'Address',
     position: 'Position',
     notes: 'Notes',
+    floors: 'Floors',
+  },
+  tabs: {
+    floors: 'Floors',
+  },
+  floors: {
+    empty: 'No floors in this building yet.',
+    add: 'Add floor',
   },
   list: {
     title: 'Buildings',

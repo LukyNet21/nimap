@@ -6,6 +6,7 @@ import Map, {
 } from 'react-map-gl/maplibre'
 import type { MapLayerMouseEvent } from 'react-map-gl/maplibre'
 import { BuildingsSource } from './buildings'
+import { FloorSource, FloorSwitcher } from './floor'
 import { LocationsSource } from './locations'
 import { MapSearch } from './map-search'
 import { useNavigate } from '@tanstack/react-router'
@@ -116,6 +117,11 @@ export function WorldMap() {
     const id = feature.properties.id
     if (!id) return
 
+    if (feature.layer.id === 'rooms') {
+      navigate({ to: '/rooms/$roomId', params: { roomId: id } })
+      return
+    }
+
     navigate({
       to: '/buildings/$buildingId',
       params: {
@@ -162,7 +168,8 @@ export function WorldMap() {
         width: '100%',
         height: '100%',
       }}
-      interactiveLayerIds={['buildings']}
+      maxZoom={23}
+      interactiveLayerIds={['buildings', 'rooms']}
       onClick={handleClick}
       onMouseMove={handleMouseMove}
       cursor={
@@ -176,7 +183,9 @@ export function WorldMap() {
     >
       <LocationsSource />
       <BuildingsSource />
+      <FloorSource />
       <MapSearch />
+      <FloorSwitcher />
 
       {point && (
         <Marker

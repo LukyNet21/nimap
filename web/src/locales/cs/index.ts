@@ -13,6 +13,8 @@ import devices from './devices'
 import manufacturers from './manufacturers'
 import buildings from './buildings'
 import locations from './locations'
+import floors from './floors'
+import rooms from './rooms'
 
 export default {
   common,
@@ -28,4 +30,6 @@ export default {
   manufacturers,
   buildings,
   locations,
+  floors,
+  rooms,
 } satisfies Translation<typeof en>

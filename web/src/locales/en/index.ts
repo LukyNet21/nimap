@@ -11,6 +11,8 @@ import devices from './devices'
 import manufacturers from './manufacturers'
 import buildings from './buildings'
 import locations from './locations'
+import floors from './floors'
+import rooms from './rooms'
 
 /** English, the source language: every other language mirrors its keys. */
 export default {
@@ -27,4 +29,6 @@ export default {
   manufacturers,
   buildings,
   locations,
+  floors,
+  rooms,
 }

@@ -50,14 +50,12 @@ export function LocationsSource() {
     query: { select: toFeatures },
   })
 
-  if (!data) return null
-
   return (
     <Source
       type="geojson"
       data={{
         type: 'FeatureCollection',
-        features: data
+        features: (data ?? [])
           .filter((feature) => feature.properties.id !== hiddenId)
           .map((feature) => ({
             ...feature,
@@ -68,9 +66,6 @@ export function LocationsSource() {
           })),
       }}
     >
-      {/* Small fill: enough to read the area, but faint enough that the
-          building footprints stay the thing you look at. Nested areas
-          sit on top of their parent's, so the tint accumulates on its own. */}
       <Layer
         id="locations-fill"
         type="fill"
@@ -85,10 +80,6 @@ export function LocationsSource() {
           'line-width': ['case', SELECTED, 3, 1.5],
         }}
       />
-      {/* The name rides along the boundary rather than sitting in the middle,
-          which is where the buildings are. A line label only renders where a
-          stretch of boundary is longer than the text, so the names drop out as
-          you zoom out. */}
       <Layer
         id="locations-label"
         type="symbol"
