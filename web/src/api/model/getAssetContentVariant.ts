@@ -12,4 +12,5 @@ export const GetAssetContentVariant = {
   original: 'original',
   thumb: 'thumb',
   preview: 'preview',
+  'plan-small': 'plan-small',
 } as const;

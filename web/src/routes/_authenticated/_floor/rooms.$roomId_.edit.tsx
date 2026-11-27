@@ -1,19 +1,20 @@
+import type { RoomResponse } from '#/api/model'
 import {
-  getGetFloorQueryKey,
-  getListFloorsQueryKey,
-  useGetFloor,
-  useUpdateFloor,
-} from '#/api/floors/floors'
-import type { FloorResponse } from '#/api/model'
-import {
-  FloorForm,
-  floorToValues,
-  parseElevation,
-} from '#/components/floor-form'
-import type { FloorFormValues } from '#/components/floor-form'
+  getGetRoomQueryKey,
+  getListRoomsQueryKey,
+  useGetRoom,
+  useUpdateRoom,
+} from '#/api/rooms/rooms'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
+import {
+  RoomForm,
+  roomFieldsToRequest,
+  roomToValues,
+} from '#/components/room-form'
+import type { RoomFormValues } from '#/components/room-form'
 import { toast } from '#/components/ui/toast'
 import { can } from '#/lib/auth'
+import { useWorldMap } from '#/lib/map'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -21,27 +22,28 @@ import {
   redirect,
   useNavigate,
 } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export const Route = createFileRoute(
-  '/_authenticated/_map/floors/$floorId_/edit',
+  '/_authenticated/_floor/rooms/$roomId_/edit',
 )({
   beforeLoad: ({ context, params }) => {
     if (!can(context.queryClient, 'records:write')) {
       throw redirect({
-        to: '/floors/$floorId',
-        params: { floorId: params.floorId },
+        to: '/rooms/$roomId',
+        params: { roomId: params.roomId },
       })
     }
   },
-  component: EditFloor,
+  component: EditRoom,
 })
 
-function EditFloor() {
-  const { t } = useTranslation('floors')
-  const { floorId } = Route.useParams()
-  const { data, isPending } = useGetFloor(floorId)
-  const floor = data?.status === 200 ? data.data : undefined
+function EditRoom() {
+  const { t } = useTranslation('rooms')
+  const { roomId } = Route.useParams()
+  const { data, isPending } = useGetRoom(roomId)
+  const room = data?.status === 200 ? data.data : undefined
 
   if (isPending) {
     return (
@@ -52,7 +54,7 @@ function EditFloor() {
     )
   }
 
-  if (!floor) {
+  if (!room) {
     return (
       <PanelNotFound
         description={t('detail.notFound')}
@@ -62,26 +64,27 @@ function EditFloor() {
     )
   }
 
-  return <EditFloorForm floor={floor} />
+  return <EditRoomForm room={room} />
 }
 
-function EditFloorForm({ floor }: { floor: FloorResponse }) {
-  const { t } = useTranslation(['floors', 'common'])
-  const updateFloor = useUpdateFloor()
+function EditRoomForm({ room }: { room: RoomResponse }) {
+  const { t } = useTranslation(['rooms', 'common'])
+  const { drawPolygon, cancelDrawing } = useWorldMap()
+  const updateRoom = useUpdateRoom()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
-  async function handleSubmit(value: FloorFormValues) {
-    if (value.number === undefined) return
+  const initialOutline = useRef(room.outline)
+  useEffect(() => {
+    if (initialOutline.current) drawPolygon(initialOutline.current)
+    return () => cancelDrawing()
+  }, [drawPolygon, cancelDrawing])
 
+  async function handleSubmit(value: RoomFormValues) {
     try {
-      const res = await updateFloor.mutateAsync({
-        id: floor.id,
-        data: {
-          name: value.name,
-          number: value.number,
-          elevation: parseElevation(value.elevation),
-        },
+      const res = await updateRoom.mutateAsync({
+        id: room.id,
+        data: roomFieldsToRequest(value),
       })
 
       if (res.status !== 200) {
@@ -94,15 +97,15 @@ function EditFloorForm({ floor }: { floor: FloorResponse }) {
       }
 
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: getListFloorsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListRoomsQueryKey() }),
         queryClient.invalidateQueries({
-          queryKey: getGetFloorQueryKey(floor.id),
+          queryKey: getGetRoomQueryKey(room.id),
         }),
       ])
       toast.add({ type: 'success', description: t('edit.updated') })
       navigate({
-        to: '/floors/$floorId',
-        params: { floorId: floor.id },
+        to: '/rooms/$roomId',
+        params: { roomId: room.id },
         replace: true,
       })
     } catch {
@@ -114,19 +117,17 @@ function EditFloorForm({ floor }: { floor: FloorResponse }) {
     }
   }
 
-  const backToDetail = (
-    <Link to="/floors/$floorId" params={{ floorId: floor.id }} />
-  )
+  const backToDetail = <Link to="/rooms/$roomId" params={{ roomId: room.id }} />
 
   return (
     <Panel
-      title={t('edit.title', { name: floor.name })}
+      title={t('edit.title', { name: room.name })}
       back={backToDetail}
-      backLabel={t('detail.backToFloor')}
+      backLabel={t('detail.backToRoom')}
     >
-      <FloorForm
-        formId="edit-floor-form"
-        defaultValues={floorToValues(floor)}
+      <RoomForm
+        formId="edit-room-form"
+        defaultValues={roomToValues(room)}
         mode="edit"
         submit={t('common:actions.saveChanges')}
         submitting={t('common:actions.saving')}

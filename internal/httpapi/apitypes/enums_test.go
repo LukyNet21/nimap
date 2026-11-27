@@ -36,6 +36,7 @@ func assertSameValues[A, B ~string](t *testing.T, name string, api []A, db []B) 
 func TestEnumsMatchDatabase(t *testing.T) {
 	assertSameValues(t, "asset type", apitypes.AssetTypes, gen.AllAssetTypeValues())
 	assertSameValues(t, "lifecycle status", apitypes.LifecycleStatuses, gen.AllLifecycleStatusValues())
+	assertSameValues(t, "floor plan status", apitypes.FloorPlanStatuses, gen.AllFloorPlanStatusValues())
 	assertSameValues(t, "mounting type", apitypes.MountingTypes, gen.AllMountingTypeValues())
 	assertSameValues(t, "poe standard", apitypes.PoeStandards, gen.AllPoeStandardValues())
 	assertSameValues(t, "language", apitypes.Languages, gen.AllAuthLanguageValues())

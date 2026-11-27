@@ -67,7 +67,7 @@ export const GetAssetContentParams = zod.object({
 })
 
 export const GetAssetContentQueryParams = zod.object({
-  "variant": zod.enum(['original', 'thumb', 'preview']).optional()
+  "variant": zod.enum(['original', 'thumb', 'preview', 'plan-small']).optional()
 })
 
 export const GetAssetContentResponse = zod.unknown()

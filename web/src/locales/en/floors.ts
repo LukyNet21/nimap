@@ -7,6 +7,7 @@ export default {
     rooms: 'Rooms',
   },
   tabs: {
+    plan: 'Floor plan',
     rooms: 'Rooms',
   },
   form: {
@@ -42,6 +43,9 @@ export default {
     noRooms: 'No rooms on this floor yet.',
     addRoom: 'Add room',
     noOutline: ' · not drawn',
+  },
+  map: {
+    background: 'Background map',
   },
   switcher: {
     label: 'Floors',

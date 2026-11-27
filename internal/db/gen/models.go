@@ -461,6 +461,57 @@ func AllAuthTimezoneValues() []AuthTimezone {
 	}
 }
 
+type FloorPlanStatus string
+
+const (
+	FloorPlanStatusDraft    FloorPlanStatus = "draft"
+	FloorPlanStatusActive   FloorPlanStatus = "active"
+	FloorPlanStatusArchived FloorPlanStatus = "archived"
+)
+
+func (e *FloorPlanStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = FloorPlanStatus(s)
+	case string:
+		*e = FloorPlanStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for FloorPlanStatus: %T", src)
+	}
+	return nil
+}
+
+type NullFloorPlanStatus struct {
+	FloorPlanStatus FloorPlanStatus
+	Valid           bool // Valid is true if FloorPlanStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullFloorPlanStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.FloorPlanStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.FloorPlanStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullFloorPlanStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.FloorPlanStatus), nil
+}
+
+func AllFloorPlanStatusValues() []FloorPlanStatus {
+	return []FloorPlanStatus{
+		FloorPlanStatusDraft,
+		FloorPlanStatusActive,
+		FloorPlanStatusArchived,
+	}
+}
+
 type LifecycleStatus string
 
 const (
@@ -787,6 +838,22 @@ type Floor struct {
 	Status     LifecycleStatus
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+type FloorPlanVersion struct {
+	ID            uuid.UUID
+	FloorID       uuid.UUID
+	SourceAssetID uuid.UUID
+	SourcePage    *int16
+	RasterAssetID uuid.UUID
+	Anchor        interface{}
+	Rotation      float64
+	PixelSize     float64
+	Description   *string
+	Status        FloorPlanStatus
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	ActivatedAt   *time.Time
 }
 
 type Location struct {

@@ -8,7 +8,7 @@ import (
 	stddraw "image/draw"
 	_ "image/gif"
 	"image/jpeg"
-	_ "image/png"
+	"image/png"
 	"io"
 	"os"
 
@@ -104,17 +104,22 @@ func downscale(source image.Image, maxEdge int) image.Image {
 }
 
 func (s *Store) writeVariant(storagePath string, v Variant, source image.Image) error {
-	bounds := source.Bounds()
-	flat := image.NewRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
-	stddraw.Draw(flat, flat.Bounds(), image.NewUniform(color.White), image.Point{}, stddraw.Src)
-	stddraw.Draw(flat, flat.Bounds(), source, bounds.Min, stddraw.Over)
-
 	file, err := s.Create(storagePath, v)
 	if err != nil {
 		return err
 	}
 
-	if err := jpeg.Encode(file, flat, &jpeg.Options{Quality: jpegQuality}); err != nil {
+	if v == VariantPlanSmall {
+		err = png.Encode(file, source)
+	} else {
+		bounds := source.Bounds()
+		flat := image.NewRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
+		stddraw.Draw(flat, flat.Bounds(), image.NewUniform(color.White), image.Point{}, stddraw.Src)
+		stddraw.Draw(flat, flat.Bounds(), source, bounds.Min, stddraw.Over)
+
+		err = jpeg.Encode(file, flat, &jpeg.Options{Quality: jpegQuality})
+	}
+	if err != nil {
 		file.Close()
 		return err
 	}

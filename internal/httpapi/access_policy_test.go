@@ -84,6 +84,15 @@ var wantPolicy = map[string]policy{
 	// room types
 	"list-room-types": {permission: auth.ReadRecords},
 
+	"get-asset-pages":                {permission: auth.ReadRecords},
+	"get-asset-page":                 {permission: auth.ReadRecords},
+	"list-floor-plan-versions":       {permission: auth.ReadRecords},
+	"get-floor-plan-version":         {permission: auth.ReadRecords},
+	"create-floor-plan-version":      {permission: auth.WriteRecords},
+	"update-floor-plan-georeference": {permission: auth.WriteRecords},
+	"activate-floor-plan-version":    {permission: auth.WriteRecords},
+	"delete-floor-plan-version":      {permission: auth.WriteRecords},
+
 	// device models
 	"get-device-model":           {permission: auth.ReadRecords},
 	"list-device-models":         {permission: auth.ReadRecords},

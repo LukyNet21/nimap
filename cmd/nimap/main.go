@@ -47,6 +47,9 @@ func main() {
 			if err != nil {
 				fatal("media directory unusable", err)
 			}
+			if !media.RendererAvailable() {
+				slog.Warn("mutool not found; PDF and SVG floor plans cannot be converted")
+			}
 
 			ctx := context.Background()
 

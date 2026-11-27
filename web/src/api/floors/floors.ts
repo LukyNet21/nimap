@@ -342,7 +342,7 @@ export const getDeleteFloorUrl = (id: string,) => {
 }
 
 /**
- * Refused while the floor has any room.
+ * Refused while the floor has any room or floor plan version.
  * @summary Deletes the floor with the provided id
  */
 export const deleteFloor = async (id: string, options?: RequestInit): Promise<deleteFloorResponse> => {

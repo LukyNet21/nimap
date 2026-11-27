@@ -63,7 +63,7 @@ export const CreateFloorResponse = zod.object({
 })
 
 /**
- * Refused while the floor has any room.
+ * Refused while the floor has any room or floor plan version.
  * @summary Deletes the floor with the provided id
  */
 export const DeleteFloorParams = zod.object({

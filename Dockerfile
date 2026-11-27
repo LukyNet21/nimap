@@ -30,6 +30,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 FROM alpine:3.24 AS runner
 
+RUN apk add --no-cache mupdf-tools
+
 RUN addgroup --system --gid 1001 gorun
 RUN adduser --system --uid 1001 gorun
 

@@ -59,6 +59,8 @@ PostgreSQL 18 with PostGIS. 18 is a hard minimum: the schema uses the built-in
 `postgis/postgis:18-3.6-alpine`.
 
 Building from source additionally needs Go 1.26 and Node 26 with pnpm.
+Converting PDF and SVG floor plans needs `mutool` from MuPDF on the `PATH`
+(`mupdf-tools`); the Docker image includes it.
 
 ## Development
 

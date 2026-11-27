@@ -6,20 +6,19 @@ import Map, {
 } from 'react-map-gl/maplibre'
 import type { MapLayerMouseEvent } from 'react-map-gl/maplibre'
 import { BuildingsSource } from './buildings'
-import { FloorSource, FloorSwitcher } from './floor'
 import { LocationsSource } from './locations'
 import { MapSearch } from './map-search'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
-import { TerraDraw, TerraDrawPolygonMode } from 'terra-draw'
-import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
+import type { TerraDraw } from 'terra-draw'
+import { createDraw } from '#/lib/terra-draw'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '#/lib/maplibre-worker'
 import { useResolvedTheme } from '#/lib/theme'
 
-const MAP_STYLES = {
+export const MAP_STYLES = {
   light: 'https://tiles.openfreemap.org/styles/liberty',
   dark: 'https://tiles.openfreemap.org/styles/dark',
 }
@@ -43,44 +42,7 @@ export function WorldMap() {
     (map: MapLibreMap) => {
       if (drawRef.current) return
 
-      const draw = new TerraDraw({
-        adapter: new TerraDrawMapLibreGLAdapter<MapLibreMap>({ map }),
-        modes: [
-          new TerraDrawPolygonMode({
-            editable: true,
-            showCoordinatePoints: true,
-            cursors: {
-              dragStart: 'grabbing',
-              dragEnd: 'grab',
-            },
-            styles: {
-              fillColor: '#7c3aed',
-              fillOpacity: 0.3,
-              outlineColor: '#7c3aed',
-              outlineWidth: 2,
-              // The draggable vertices.
-              coordinatePointWidth: 5,
-              coordinatePointColor: '#ffffff',
-              coordinatePointOutlineWidth: 2,
-              coordinatePointOutlineColor: '#7c3aed',
-              // The vertex currently under the cursor or being dragged.
-              editedPointWidth: 7,
-              editedPointColor: '#7c3aed',
-              editedPointOutlineWidth: 2,
-              editedPointOutlineColor: '#ffffff',
-              // The point that closes the ring while drawing.
-              closingPointWidth: 6,
-              closingPointColor: '#ffffff',
-              closingPointOutlineWidth: 2,
-              closingPointOutlineColor: '#7c3aed',
-            },
-          }),
-        ],
-      })
-
-      draw.start()
-      draw.setMode('static')
-
+      const draw = createDraw(map)
       drawRef.current = draw
       registerDraw(draw)
     },
@@ -116,11 +78,6 @@ export function WorldMap() {
 
     const id = feature.properties.id
     if (!id) return
-
-    if (feature.layer.id === 'rooms') {
-      navigate({ to: '/rooms/$roomId', params: { roomId: id } })
-      return
-    }
 
     navigate({
       to: '/buildings/$buildingId',
@@ -169,7 +126,7 @@ export function WorldMap() {
         height: '100%',
       }}
       maxZoom={23}
-      interactiveLayerIds={['buildings', 'rooms']}
+      interactiveLayerIds={['buildings']}
       onClick={handleClick}
       onMouseMove={handleMouseMove}
       cursor={
@@ -183,9 +140,7 @@ export function WorldMap() {
     >
       <LocationsSource />
       <BuildingsSource />
-      <FloorSource />
       <MapSearch />
-      <FloorSwitcher />
 
       {point && (
         <Marker

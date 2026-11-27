@@ -1,5 +1,4 @@
-import { useGetBuilding } from '#/api/buildings/buildings'
-import { getGetFloorQueryKey, useGetFloor } from '#/api/floors/floors'
+import { getGetFloorQueryKey } from '#/api/floors/floors'
 import { getListRoomsQueryKey, useCreateRoom } from '#/api/rooms/rooms'
 import { Panel } from '#/components/panel'
 import {
@@ -10,7 +9,7 @@ import {
 import type { RoomFormValues } from '#/components/room-form'
 import { toast } from '#/components/ui/toast'
 import { can } from '#/lib/auth'
-import { multiPolygonBounds, useWorldMap } from '#/lib/map'
+import { useWorldMap } from '#/lib/map'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -22,7 +21,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export const Route = createFileRoute(
-  '/_authenticated/_map/floors/$floorId_/rooms/new',
+  '/_authenticated/_floor/floors/$floorId_/rooms/new',
 )({
   beforeLoad: ({ context }) => {
     if (!can(context.queryClient, 'records:write')) {
@@ -35,22 +34,10 @@ export const Route = createFileRoute(
 function NewRoom() {
   const { t } = useTranslation(['rooms', 'common'])
   const { floorId } = Route.useParams()
-  const { fitBounds, cancelDrawing } = useWorldMap()
+  const { cancelDrawing } = useWorldMap()
   const createRoom = useCreateRoom()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-
-  const { data: floorData } = useGetFloor(floorId)
-  const buildingId = floorData?.status === 200 ? floorData.data.building.id : ''
-  const { data: buildingData } = useGetBuilding(buildingId, {
-    query: { enabled: buildingId !== '' },
-  })
-  const footprint =
-    buildingData?.status === 200 ? buildingData.data.footprint : undefined
-
-  useEffect(() => {
-    if (footprint) fitBounds(multiPolygonBounds(footprint), 20)
-  }, [footprint, fitBounds])
 
   useEffect(() => cancelDrawing, [cancelDrawing])
 

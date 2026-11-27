@@ -12,6 +12,7 @@ import manufacturers from './manufacturers'
 import buildings from './buildings'
 import locations from './locations'
 import floors from './floors'
+import floorPlans from './floorPlans'
 import rooms from './rooms'
 
 /** English, the source language: every other language mirrors its keys. */
@@ -30,5 +31,6 @@ export default {
   buildings,
   locations,
   floors,
+  floorPlans,
   rooms,
 }

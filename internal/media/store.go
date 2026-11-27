@@ -42,9 +42,9 @@ func NewStore(root string) (*Store, error) {
 		return nil, err
 	}
 
-	dirs := []string{filepath.Join(abs, originalsDir),
-		filepath.Join(abs, derivedDir, string(VariantThumb)),
-		filepath.Join(abs, derivedDir, string(VariantPreview)),
+	dirs := []string{filepath.Join(abs, originalsDir)}
+	for _, v := range derivedVariants {
+		dirs = append(dirs, filepath.Join(abs, derivedDir, string(v)))
 	}
 	for _, dir := range dirs {
 		if err := os.MkdirAll(dir, 0755); err != nil {
@@ -164,7 +164,7 @@ func (s *Store) Create(storagePath string, v Variant) (*os.File, error) {
 // Remove deletes the original and every variant. A file that is already gone is
 // not an error.
 func (s *Store) Remove(storagePath string) error {
-	for _, v := range []Variant{VariantOriginal, VariantThumb, VariantPreview} {
+	for _, v := range append([]Variant{VariantOriginal}, derivedVariants...) {
 		name, err := s.resolve(storagePath, v)
 		if err != nil {
 			return err
@@ -219,8 +219,8 @@ func (s *Store) resolve(storagePath string, v Variant) (string, error) {
 	switch v {
 	case VariantOriginal:
 		full = filepath.Join(s.root, originalsDir, filepath.FromSlash(storagePath))
-	case VariantThumb, VariantPreview:
-		full = filepath.Join(s.root, derivedDir, string(v), filepath.FromSlash(storagePath+".jpg"))
+	case VariantThumb, VariantPreview, VariantPlanSmall:
+		full = filepath.Join(s.root, derivedDir, string(v), filepath.FromSlash(storagePath+v.extension()))
 	default:
 		return "", ErrBadPath
 	}

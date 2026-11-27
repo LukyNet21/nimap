@@ -1,22 +1,34 @@
 import { useGetBuilding } from '#/api/buildings/buildings'
 import { useGetFloor, useListFloors } from '#/api/floors/floors'
 import { useGetRoom, useListRooms } from '#/api/rooms/rooms'
+import { useMapColors } from '#/components/map/colors'
 import { cn } from '#/lib/utils'
 import { Link, useMatchRoute } from '@tanstack/react-router'
 import type { ExpressionSpecification } from 'maplibre-gl'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Layer, Source } from 'react-map-gl/maplibre'
-import { useMapColors } from './colors'
+import { useFloorView } from './floor-view'
 
 const SELECTED: ExpressionSpecification = ['==', ['get', 'selected'], true]
 
+/** The first layer over the plans, which the plan layers slot in under. */
+export const FLOOR_OVERLAY_LAYER = 'floor-building-outline'
+
+/**
+ * The floor the open page is about, and the building it is in. A floor page
+ * names it in the address, a room page through the room. Every request here
+ * is one the page itself makes, so this reads from the cache.
+ */
 export function useViewedFloor() {
   const matchRoute = useMatchRoute()
 
   const floorPage =
     matchRoute({ to: '/floors/$floorId' }) ||
     matchRoute({ to: '/floors/$floorId/edit' }) ||
-    matchRoute({ to: '/floors/$floorId/rooms/new' })
+    matchRoute({ to: '/floors/$floorId/rooms/new' }) ||
+    matchRoute({ to: '/floors/$floorId/plans/new' }) ||
+    matchRoute({ to: '/floors/$floorId/plans/$versionId' })
   const roomPage = matchRoute({ to: '/rooms/$roomId' })
   const roomEdit = matchRoute({ to: '/rooms/$roomId/edit' })
 
@@ -51,74 +63,136 @@ export function useViewedFloor() {
   }
 }
 
+export function useViewedFootprint(buildingId: string | undefined) {
+  const { data } = useGetBuilding(buildingId ?? '', {
+    query: { enabled: buildingId !== undefined },
+  })
+
+  return buildingId && data?.status === 200 ? data.data.footprint : undefined
+}
+
 const EMPTY = { type: 'FeatureCollection' as const, features: [] }
 
 /**
- * The floor on the map: its building outlined and its rooms drawn on top. The
- * rooms source is always there, empty when no floor is open, so the map can
- * keep listing it as interactive.
+ * The plain backdrop that stands in for the street map while it is hidden. It
+ * is the first of the floor's layers, so it covers the street map and nothing
+ * of the floor.
  */
+export function FloorBackground() {
+  const colors = useMapColors()
+  const { basemap } = useFloorView()
+
+  return (
+    <Layer
+      id="floor-background"
+      type="background"
+      layout={{ visibility: basemap ? 'none' : 'visible' }}
+      paint={{ 'background-color': colors.halo }}
+    />
+  )
+}
+
+/**
+ * The building's footprint, shaded under the plan so a floor without one
+ * still shows where rooms can go, and outlined over it.
+ */
+export function BuildingFill() {
+  const colors = useMapColors()
+  const { buildingId } = useViewedFloor()
+  const footprint = useViewedFootprint(buildingId)
+
+  const data = useMemo(
+    () =>
+      footprint
+        ? {
+            type: 'FeatureCollection' as const,
+            features: [
+              {
+                type: 'Feature' as const,
+                properties: {},
+                geometry: footprint,
+              },
+            ],
+          }
+        : EMPTY,
+    [footprint],
+  )
+
+  return (
+    <Source id="floor-building" type="geojson" data={data}>
+      <Layer
+        id="floor-building-fill"
+        type="fill"
+        paint={{ 'fill-color': colors.label, 'fill-opacity': 0.06 }}
+      />
+    </Source>
+  )
+}
+
+/** The building outline and the floor's rooms, over the plan. */
 export function FloorSource() {
   const colors = useMapColors()
   const { floorId, buildingId, selectedRoomId, editedRoomId } = useViewedFloor()
-
-  const { data: buildingData } = useGetBuilding(buildingId ?? '', {
-    query: { enabled: buildingId !== undefined },
-  })
-  const footprint =
-    buildingId && buildingData?.status === 200
-      ? buildingData.data.footprint
-      : undefined
+  const footprint = useViewedFootprint(buildingId)
 
   const { data: roomsData } = useListRooms(
     { floorId: floorId ?? '' },
     { query: { enabled: floorId !== undefined } },
   )
-  const rooms = floorId && roomsData?.status === 200 ? roomsData.data : []
+  const rooms =
+    floorId && roomsData?.status === 200 ? roomsData.data : undefined
 
-  const roomFeatures = rooms.flatMap((room) =>
-    room.outline && room.id !== editedRoomId
-      ? [
-          {
-            type: 'Feature' as const,
-            properties: {
-              id: room.id,
-              name: room.number ? `${room.number} ${room.name}` : room.name,
-              selected: room.id === selectedRoomId,
-            },
-            geometry: room.outline,
-          },
-        ]
-      : [],
+  const outline = useMemo(
+    () =>
+      footprint
+        ? {
+            type: 'FeatureCollection' as const,
+            features: [
+              {
+                type: 'Feature' as const,
+                properties: {},
+                geometry: footprint,
+              },
+            ],
+          }
+        : EMPTY,
+    [footprint],
+  )
+
+  const roomFeatures = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: (rooms ?? []).flatMap((room) =>
+        room.outline && room.id !== editedRoomId
+          ? [
+              {
+                type: 'Feature' as const,
+                properties: {
+                  id: room.id,
+                  name: room.number ? `${room.number} ${room.name}` : room.name,
+                  selected: room.id === selectedRoomId,
+                },
+                geometry: room.outline,
+              },
+            ]
+          : [],
+      ),
+    }),
+    [rooms, editedRoomId, selectedRoomId],
   )
 
   return (
     <>
-      <Source
-        type="geojson"
-        data={
-          footprint
-            ? {
-                type: 'FeatureCollection',
-                features: [
-                  { type: 'Feature', properties: {}, geometry: footprint },
-                ],
-              }
-            : EMPTY
-        }
-      >
+      <Source id="floor-building-overlay" type="geojson" data={outline}>
         <Layer
-          id="floor-building-outline"
+          id={FLOOR_OVERLAY_LAYER}
           type="line"
           paint={{ 'line-color': colors.label, 'line-width': 2.5 }}
         />
       </Source>
-      <Source
-        type="geojson"
-        data={{ type: 'FeatureCollection', features: roomFeatures }}
-      >
+      <Source id="floor-rooms" type="geojson" data={roomFeatures}>
         <Layer
-          id="rooms"
+          id="floor-rooms"
           type="fill"
           paint={{
             'fill-color': colors.room,
@@ -126,7 +200,7 @@ export function FloorSource() {
           }}
         />
         <Layer
-          id="rooms-outline"
+          id="floor-rooms-outline"
           type="line"
           paint={{
             'line-color': colors.room,
@@ -134,9 +208,9 @@ export function FloorSource() {
           }}
         />
         <Layer
-          id="rooms-label"
+          id="floor-rooms-label"
           type="symbol"
-          minzoom={18}
+          minzoom={17}
           layout={{
             'text-field': ['get', 'name'],
             'text-font': ['Noto Sans Bold'],
@@ -157,19 +231,11 @@ export function FloorSource() {
 
 /**
  * The building's floors, top floor first as in a lift, to step between them
- * without going back through the panel. Shown on a building, floor or room
- * page.
+ * without going back through the panel.
  */
 export function FloorSwitcher() {
   const { t } = useTranslation('floors')
-  const matchRoute = useMatchRoute()
-  const viewed = useViewedFloor()
-  const buildingPage = matchRoute({ to: '/buildings/new' })
-    ? false
-    : matchRoute({ to: '/buildings/$buildingId' }) ||
-      matchRoute({ to: '/buildings/$buildingId/floors/new' })
-  const { floorId } = viewed
-  const buildingId = buildingPage ? buildingPage.buildingId : viewed.buildingId
+  const { floorId, buildingId } = useViewedFloor()
 
   const { data } = useListFloors(
     { buildingId: buildingId ?? '' },

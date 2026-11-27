@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AuthenticatedFloorRouteImport } from './routes/_authenticated/_floor'
 import { Route as AuthenticatedMapRouteImport } from './routes/_authenticated/_map'
 import { Route as AuthenticatedNavRouteImport } from './routes/_authenticated/_nav'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
@@ -17,22 +18,22 @@ import { Route as AuthenticatedMapIndexRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedMapBuildingsRouteImport } from './routes/_authenticated/_map/buildings'
 import { Route as AuthenticatedMapLocationsRouteImport } from './routes/_authenticated/_map/locations'
 import { Route as AuthenticatedNavAdminRouteImport } from './routes/_authenticated/_nav/admin'
+import { Route as AuthenticatedFloorFloorsFloorIdRouteImport } from './routes/_authenticated/_floor/floors.$floorId'
+import { Route as AuthenticatedFloorRoomsRoomIdRouteImport } from './routes/_authenticated/_floor/rooms.$roomId'
 import { Route as AuthenticatedMapBuildingsIndexRouteImport } from './routes/_authenticated/_map/buildings.index'
 import { Route as AuthenticatedMapBuildingsBuildingIdRouteImport } from './routes/_authenticated/_map/buildings.$buildingId'
 import { Route as AuthenticatedMapBuildingsNewRouteImport } from './routes/_authenticated/_map/buildings.new'
-import { Route as AuthenticatedMapFloorsFloorIdRouteImport } from './routes/_authenticated/_map/floors.$floorId'
 import { Route as AuthenticatedMapLocationsIndexRouteImport } from './routes/_authenticated/_map/locations.index'
 import { Route as AuthenticatedMapLocationsLocationIdRouteImport } from './routes/_authenticated/_map/locations.$locationId'
 import { Route as AuthenticatedMapLocationsNewRouteImport } from './routes/_authenticated/_map/locations.new'
-import { Route as AuthenticatedMapRoomsRoomIdRouteImport } from './routes/_authenticated/_map/rooms.$roomId'
 import { Route as AuthenticatedNavAuthAccountRouteImport } from './routes/_authenticated/_nav/auth.account'
 import { Route as AuthenticatedNavDevicesIndexRouteImport } from './routes/_authenticated/_nav/devices/index'
 import { Route as AuthenticatedNavDevicesDeviceIdRouteImport } from './routes/_authenticated/_nav/devices/$deviceId'
 import { Route as AuthenticatedNavDevicesNewRouteImport } from './routes/_authenticated/_nav/devices/new'
+import { Route as AuthenticatedFloorFloorsFloorIdEditRouteImport } from './routes/_authenticated/_floor/floors.$floorId_.edit'
+import { Route as AuthenticatedFloorRoomsRoomIdEditRouteImport } from './routes/_authenticated/_floor/rooms.$roomId_.edit'
 import { Route as AuthenticatedMapBuildingsBuildingIdEditRouteImport } from './routes/_authenticated/_map/buildings.$buildingId_.edit'
-import { Route as AuthenticatedMapFloorsFloorIdEditRouteImport } from './routes/_authenticated/_map/floors.$floorId_.edit'
 import { Route as AuthenticatedMapLocationsLocationIdEditRouteImport } from './routes/_authenticated/_map/locations.$locationId_.edit'
-import { Route as AuthenticatedMapRoomsRoomIdEditRouteImport } from './routes/_authenticated/_map/rooms.$roomId_.edit'
 import { Route as AuthenticatedNavAdminUsersIndexRouteImport } from './routes/_authenticated/_nav/admin.users.index'
 import { Route as AuthenticatedNavAdminUsersUserIdRouteImport } from './routes/_authenticated/_nav/admin.users.$userId'
 import { Route as AuthenticatedNavAdminUsersNewRouteImport } from './routes/_authenticated/_nav/admin.users.new'
@@ -43,14 +44,20 @@ import { Route as AuthenticatedNavDevicesManufacturersNewRouteImport } from './r
 import { Route as AuthenticatedNavDevicesModelsIndexRouteImport } from './routes/_authenticated/_nav/devices/models.index'
 import { Route as AuthenticatedNavDevicesModelsModelIdRouteImport } from './routes/_authenticated/_nav/devices/models.$modelId'
 import { Route as AuthenticatedNavDevicesModelsNewRouteImport } from './routes/_authenticated/_nav/devices/models.new'
+import { Route as AuthenticatedFloorFloorsFloorIdPlansVersionIdRouteImport } from './routes/_authenticated/_floor/floors.$floorId_.plans.$versionId'
+import { Route as AuthenticatedFloorFloorsFloorIdPlansNewRouteImport } from './routes/_authenticated/_floor/floors.$floorId_.plans.new'
+import { Route as AuthenticatedFloorFloorsFloorIdRoomsNewRouteImport } from './routes/_authenticated/_floor/floors.$floorId_.rooms.new'
 import { Route as AuthenticatedMapBuildingsBuildingIdFloorsNewRouteImport } from './routes/_authenticated/_map/buildings.$buildingId_.floors.new'
-import { Route as AuthenticatedMapFloorsFloorIdRoomsNewRouteImport } from './routes/_authenticated/_map/floors.$floorId_.rooms.new'
 import { Route as AuthenticatedNavDevicesManufacturersManufacturerIdEditRouteImport } from './routes/_authenticated/_nav/devices/manufacturers.$manufacturerId_.edit'
 import { Route as AuthenticatedNavDevicesModelsModelIdEditRouteImport } from './routes/_authenticated/_nav/devices/models.$modelId_.edit'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedFloorRoute = AuthenticatedFloorRouteImport.update({
+  id: '/_floor',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedMapRoute = AuthenticatedMapRouteImport.update({
   id: '/_map',
@@ -87,6 +94,18 @@ const AuthenticatedNavAdminRoute = AuthenticatedNavAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedNavRoute,
 } as any)
+const AuthenticatedFloorFloorsFloorIdRoute =
+  AuthenticatedFloorFloorsFloorIdRouteImport.update({
+    id: '/floors/$floorId',
+    path: '/floors/$floorId',
+    getParentRoute: () => AuthenticatedFloorRoute,
+  } as any)
+const AuthenticatedFloorRoomsRoomIdRoute =
+  AuthenticatedFloorRoomsRoomIdRouteImport.update({
+    id: '/rooms/$roomId',
+    path: '/rooms/$roomId',
+    getParentRoute: () => AuthenticatedFloorRoute,
+  } as any)
 const AuthenticatedMapBuildingsIndexRoute =
   AuthenticatedMapBuildingsIndexRouteImport.update({
     id: '/',
@@ -105,12 +124,6 @@ const AuthenticatedMapBuildingsNewRoute =
     path: '/new',
     getParentRoute: () => AuthenticatedMapBuildingsRoute,
   } as any)
-const AuthenticatedMapFloorsFloorIdRoute =
-  AuthenticatedMapFloorsFloorIdRouteImport.update({
-    id: '/floors/$floorId',
-    path: '/floors/$floorId',
-    getParentRoute: () => AuthenticatedMapRoute,
-  } as any)
 const AuthenticatedMapLocationsIndexRoute =
   AuthenticatedMapLocationsIndexRouteImport.update({
     id: '/',
@@ -128,12 +141,6 @@ const AuthenticatedMapLocationsNewRoute =
     id: '/new',
     path: '/new',
     getParentRoute: () => AuthenticatedMapLocationsRoute,
-  } as any)
-const AuthenticatedMapRoomsRoomIdRoute =
-  AuthenticatedMapRoomsRoomIdRouteImport.update({
-    id: '/rooms/$roomId',
-    path: '/rooms/$roomId',
-    getParentRoute: () => AuthenticatedMapRoute,
   } as any)
 const AuthenticatedNavAuthAccountRoute =
   AuthenticatedNavAuthAccountRouteImport.update({
@@ -159,29 +166,29 @@ const AuthenticatedNavDevicesNewRoute =
     path: '/devices/new',
     getParentRoute: () => AuthenticatedNavRoute,
   } as any)
+const AuthenticatedFloorFloorsFloorIdEditRoute =
+  AuthenticatedFloorFloorsFloorIdEditRouteImport.update({
+    id: '/floors/$floorId_/edit',
+    path: '/floors/$floorId/edit',
+    getParentRoute: () => AuthenticatedFloorRoute,
+  } as any)
+const AuthenticatedFloorRoomsRoomIdEditRoute =
+  AuthenticatedFloorRoomsRoomIdEditRouteImport.update({
+    id: '/rooms/$roomId_/edit',
+    path: '/rooms/$roomId/edit',
+    getParentRoute: () => AuthenticatedFloorRoute,
+  } as any)
 const AuthenticatedMapBuildingsBuildingIdEditRoute =
   AuthenticatedMapBuildingsBuildingIdEditRouteImport.update({
     id: '/$buildingId_/edit',
     path: '/$buildingId/edit',
     getParentRoute: () => AuthenticatedMapBuildingsRoute,
   } as any)
-const AuthenticatedMapFloorsFloorIdEditRoute =
-  AuthenticatedMapFloorsFloorIdEditRouteImport.update({
-    id: '/floors/$floorId_/edit',
-    path: '/floors/$floorId/edit',
-    getParentRoute: () => AuthenticatedMapRoute,
-  } as any)
 const AuthenticatedMapLocationsLocationIdEditRoute =
   AuthenticatedMapLocationsLocationIdEditRouteImport.update({
     id: '/$locationId_/edit',
     path: '/$locationId/edit',
     getParentRoute: () => AuthenticatedMapLocationsRoute,
-  } as any)
-const AuthenticatedMapRoomsRoomIdEditRoute =
-  AuthenticatedMapRoomsRoomIdEditRouteImport.update({
-    id: '/rooms/$roomId_/edit',
-    path: '/rooms/$roomId/edit',
-    getParentRoute: () => AuthenticatedMapRoute,
   } as any)
 const AuthenticatedNavAdminUsersIndexRoute =
   AuthenticatedNavAdminUsersIndexRouteImport.update({
@@ -243,17 +250,29 @@ const AuthenticatedNavDevicesModelsNewRoute =
     path: '/devices/models/new',
     getParentRoute: () => AuthenticatedNavRoute,
   } as any)
+const AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute =
+  AuthenticatedFloorFloorsFloorIdPlansVersionIdRouteImport.update({
+    id: '/floors/$floorId_/plans/$versionId',
+    path: '/floors/$floorId/plans/$versionId',
+    getParentRoute: () => AuthenticatedFloorRoute,
+  } as any)
+const AuthenticatedFloorFloorsFloorIdPlansNewRoute =
+  AuthenticatedFloorFloorsFloorIdPlansNewRouteImport.update({
+    id: '/floors/$floorId_/plans/new',
+    path: '/floors/$floorId/plans/new',
+    getParentRoute: () => AuthenticatedFloorRoute,
+  } as any)
+const AuthenticatedFloorFloorsFloorIdRoomsNewRoute =
+  AuthenticatedFloorFloorsFloorIdRoomsNewRouteImport.update({
+    id: '/floors/$floorId_/rooms/new',
+    path: '/floors/$floorId/rooms/new',
+    getParentRoute: () => AuthenticatedFloorRoute,
+  } as any)
 const AuthenticatedMapBuildingsBuildingIdFloorsNewRoute =
   AuthenticatedMapBuildingsBuildingIdFloorsNewRouteImport.update({
     id: '/$buildingId_/floors/new',
     path: '/$buildingId/floors/new',
     getParentRoute: () => AuthenticatedMapBuildingsRoute,
-  } as any)
-const AuthenticatedMapFloorsFloorIdRoomsNewRoute =
-  AuthenticatedMapFloorsFloorIdRoomsNewRouteImport.update({
-    id: '/floors/$floorId_/rooms/new',
-    path: '/floors/$floorId/rooms/new',
-    getParentRoute: () => AuthenticatedMapRoute,
   } as any)
 const AuthenticatedNavDevicesManufacturersManufacturerIdEditRoute =
   AuthenticatedNavDevicesManufacturersManufacturerIdEditRouteImport.update({
@@ -274,22 +293,22 @@ export interface FileRoutesByFullPath {
   '/buildings': typeof AuthenticatedMapBuildingsRouteWithChildren
   '/locations': typeof AuthenticatedMapLocationsRouteWithChildren
   '/admin': typeof AuthenticatedNavAdminRouteWithChildren
+  '/floors/$floorId': typeof AuthenticatedFloorFloorsFloorIdRoute
+  '/rooms/$roomId': typeof AuthenticatedFloorRoomsRoomIdRoute
   '/buildings/$buildingId': typeof AuthenticatedMapBuildingsBuildingIdRoute
   '/buildings/new': typeof AuthenticatedMapBuildingsNewRoute
-  '/floors/$floorId': typeof AuthenticatedMapFloorsFloorIdRoute
   '/locations/$locationId': typeof AuthenticatedMapLocationsLocationIdRoute
   '/locations/new': typeof AuthenticatedMapLocationsNewRoute
-  '/rooms/$roomId': typeof AuthenticatedMapRoomsRoomIdRoute
   '/auth/account': typeof AuthenticatedNavAuthAccountRoute
   '/devices/$deviceId': typeof AuthenticatedNavDevicesDeviceIdRoute
   '/devices/new': typeof AuthenticatedNavDevicesNewRoute
   '/buildings/': typeof AuthenticatedMapBuildingsIndexRoute
   '/locations/': typeof AuthenticatedMapLocationsIndexRoute
   '/devices/': typeof AuthenticatedNavDevicesIndexRoute
+  '/floors/$floorId/edit': typeof AuthenticatedFloorFloorsFloorIdEditRoute
+  '/rooms/$roomId/edit': typeof AuthenticatedFloorRoomsRoomIdEditRoute
   '/buildings/$buildingId/edit': typeof AuthenticatedMapBuildingsBuildingIdEditRoute
-  '/floors/$floorId/edit': typeof AuthenticatedMapFloorsFloorIdEditRoute
   '/locations/$locationId/edit': typeof AuthenticatedMapLocationsLocationIdEditRoute
-  '/rooms/$roomId/edit': typeof AuthenticatedMapRoomsRoomIdEditRoute
   '/admin/users/$userId': typeof AuthenticatedNavAdminUsersUserIdRoute
   '/admin/users/new': typeof AuthenticatedNavAdminUsersNewRoute
   '/devices/$deviceId/edit': typeof AuthenticatedNavDevicesDeviceIdEditRoute
@@ -300,8 +319,10 @@ export interface FileRoutesByFullPath {
   '/admin/users/': typeof AuthenticatedNavAdminUsersIndexRoute
   '/devices/manufacturers/': typeof AuthenticatedNavDevicesManufacturersIndexRoute
   '/devices/models/': typeof AuthenticatedNavDevicesModelsIndexRoute
+  '/floors/$floorId/plans/$versionId': typeof AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute
+  '/floors/$floorId/plans/new': typeof AuthenticatedFloorFloorsFloorIdPlansNewRoute
+  '/floors/$floorId/rooms/new': typeof AuthenticatedFloorFloorsFloorIdRoomsNewRoute
   '/buildings/$buildingId/floors/new': typeof AuthenticatedMapBuildingsBuildingIdFloorsNewRoute
-  '/floors/$floorId/rooms/new': typeof AuthenticatedMapFloorsFloorIdRoomsNewRoute
   '/devices/manufacturers/$manufacturerId/edit': typeof AuthenticatedNavDevicesManufacturersManufacturerIdEditRoute
   '/devices/models/$modelId/edit': typeof AuthenticatedNavDevicesModelsModelIdEditRoute
 }
@@ -309,22 +330,22 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedMapIndexRoute
   '/auth/login': typeof AuthLoginRoute
   '/admin': typeof AuthenticatedNavAdminRouteWithChildren
+  '/floors/$floorId': typeof AuthenticatedFloorFloorsFloorIdRoute
+  '/rooms/$roomId': typeof AuthenticatedFloorRoomsRoomIdRoute
   '/buildings/$buildingId': typeof AuthenticatedMapBuildingsBuildingIdRoute
   '/buildings/new': typeof AuthenticatedMapBuildingsNewRoute
-  '/floors/$floorId': typeof AuthenticatedMapFloorsFloorIdRoute
   '/locations/$locationId': typeof AuthenticatedMapLocationsLocationIdRoute
   '/locations/new': typeof AuthenticatedMapLocationsNewRoute
-  '/rooms/$roomId': typeof AuthenticatedMapRoomsRoomIdRoute
   '/auth/account': typeof AuthenticatedNavAuthAccountRoute
   '/devices/$deviceId': typeof AuthenticatedNavDevicesDeviceIdRoute
   '/devices/new': typeof AuthenticatedNavDevicesNewRoute
   '/buildings': typeof AuthenticatedMapBuildingsIndexRoute
   '/locations': typeof AuthenticatedMapLocationsIndexRoute
   '/devices': typeof AuthenticatedNavDevicesIndexRoute
+  '/floors/$floorId/edit': typeof AuthenticatedFloorFloorsFloorIdEditRoute
+  '/rooms/$roomId/edit': typeof AuthenticatedFloorRoomsRoomIdEditRoute
   '/buildings/$buildingId/edit': typeof AuthenticatedMapBuildingsBuildingIdEditRoute
-  '/floors/$floorId/edit': typeof AuthenticatedMapFloorsFloorIdEditRoute
   '/locations/$locationId/edit': typeof AuthenticatedMapLocationsLocationIdEditRoute
-  '/rooms/$roomId/edit': typeof AuthenticatedMapRoomsRoomIdEditRoute
   '/admin/users/$userId': typeof AuthenticatedNavAdminUsersUserIdRoute
   '/admin/users/new': typeof AuthenticatedNavAdminUsersNewRoute
   '/devices/$deviceId/edit': typeof AuthenticatedNavDevicesDeviceIdEditRoute
@@ -335,14 +356,17 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AuthenticatedNavAdminUsersIndexRoute
   '/devices/manufacturers': typeof AuthenticatedNavDevicesManufacturersIndexRoute
   '/devices/models': typeof AuthenticatedNavDevicesModelsIndexRoute
+  '/floors/$floorId/plans/$versionId': typeof AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute
+  '/floors/$floorId/plans/new': typeof AuthenticatedFloorFloorsFloorIdPlansNewRoute
+  '/floors/$floorId/rooms/new': typeof AuthenticatedFloorFloorsFloorIdRoomsNewRoute
   '/buildings/$buildingId/floors/new': typeof AuthenticatedMapBuildingsBuildingIdFloorsNewRoute
-  '/floors/$floorId/rooms/new': typeof AuthenticatedMapFloorsFloorIdRoomsNewRoute
   '/devices/manufacturers/$manufacturerId/edit': typeof AuthenticatedNavDevicesManufacturersManufacturerIdEditRoute
   '/devices/models/$modelId/edit': typeof AuthenticatedNavDevicesModelsModelIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/_authenticated/_floor': typeof AuthenticatedFloorRouteWithChildren
   '/_authenticated/_map': typeof AuthenticatedMapRouteWithChildren
   '/_authenticated/_nav': typeof AuthenticatedNavRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
@@ -350,22 +374,22 @@ export interface FileRoutesById {
   '/_authenticated/_map/locations': typeof AuthenticatedMapLocationsRouteWithChildren
   '/_authenticated/_nav/admin': typeof AuthenticatedNavAdminRouteWithChildren
   '/_authenticated/_map/': typeof AuthenticatedMapIndexRoute
+  '/_authenticated/_floor/floors/$floorId': typeof AuthenticatedFloorFloorsFloorIdRoute
+  '/_authenticated/_floor/rooms/$roomId': typeof AuthenticatedFloorRoomsRoomIdRoute
   '/_authenticated/_map/buildings/$buildingId': typeof AuthenticatedMapBuildingsBuildingIdRoute
   '/_authenticated/_map/buildings/new': typeof AuthenticatedMapBuildingsNewRoute
-  '/_authenticated/_map/floors/$floorId': typeof AuthenticatedMapFloorsFloorIdRoute
   '/_authenticated/_map/locations/$locationId': typeof AuthenticatedMapLocationsLocationIdRoute
   '/_authenticated/_map/locations/new': typeof AuthenticatedMapLocationsNewRoute
-  '/_authenticated/_map/rooms/$roomId': typeof AuthenticatedMapRoomsRoomIdRoute
   '/_authenticated/_nav/auth/account': typeof AuthenticatedNavAuthAccountRoute
   '/_authenticated/_nav/devices/$deviceId': typeof AuthenticatedNavDevicesDeviceIdRoute
   '/_authenticated/_nav/devices/new': typeof AuthenticatedNavDevicesNewRoute
   '/_authenticated/_map/buildings/': typeof AuthenticatedMapBuildingsIndexRoute
   '/_authenticated/_map/locations/': typeof AuthenticatedMapLocationsIndexRoute
   '/_authenticated/_nav/devices/': typeof AuthenticatedNavDevicesIndexRoute
+  '/_authenticated/_floor/floors/$floorId_/edit': typeof AuthenticatedFloorFloorsFloorIdEditRoute
+  '/_authenticated/_floor/rooms/$roomId_/edit': typeof AuthenticatedFloorRoomsRoomIdEditRoute
   '/_authenticated/_map/buildings/$buildingId_/edit': typeof AuthenticatedMapBuildingsBuildingIdEditRoute
-  '/_authenticated/_map/floors/$floorId_/edit': typeof AuthenticatedMapFloorsFloorIdEditRoute
   '/_authenticated/_map/locations/$locationId_/edit': typeof AuthenticatedMapLocationsLocationIdEditRoute
-  '/_authenticated/_map/rooms/$roomId_/edit': typeof AuthenticatedMapRoomsRoomIdEditRoute
   '/_authenticated/_nav/admin/users/$userId': typeof AuthenticatedNavAdminUsersUserIdRoute
   '/_authenticated/_nav/admin/users/new': typeof AuthenticatedNavAdminUsersNewRoute
   '/_authenticated/_nav/devices/$deviceId_/edit': typeof AuthenticatedNavDevicesDeviceIdEditRoute
@@ -376,8 +400,10 @@ export interface FileRoutesById {
   '/_authenticated/_nav/admin/users/': typeof AuthenticatedNavAdminUsersIndexRoute
   '/_authenticated/_nav/devices/manufacturers/': typeof AuthenticatedNavDevicesManufacturersIndexRoute
   '/_authenticated/_nav/devices/models/': typeof AuthenticatedNavDevicesModelsIndexRoute
+  '/_authenticated/_floor/floors/$floorId_/plans/$versionId': typeof AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute
+  '/_authenticated/_floor/floors/$floorId_/plans/new': typeof AuthenticatedFloorFloorsFloorIdPlansNewRoute
+  '/_authenticated/_floor/floors/$floorId_/rooms/new': typeof AuthenticatedFloorFloorsFloorIdRoomsNewRoute
   '/_authenticated/_map/buildings/$buildingId_/floors/new': typeof AuthenticatedMapBuildingsBuildingIdFloorsNewRoute
-  '/_authenticated/_map/floors/$floorId_/rooms/new': typeof AuthenticatedMapFloorsFloorIdRoomsNewRoute
   '/_authenticated/_nav/devices/manufacturers/$manufacturerId_/edit': typeof AuthenticatedNavDevicesManufacturersManufacturerIdEditRoute
   '/_authenticated/_nav/devices/models/$modelId_/edit': typeof AuthenticatedNavDevicesModelsModelIdEditRoute
 }
@@ -389,22 +415,22 @@ export interface FileRouteTypes {
     | '/buildings'
     | '/locations'
     | '/admin'
+    | '/floors/$floorId'
+    | '/rooms/$roomId'
     | '/buildings/$buildingId'
     | '/buildings/new'
-    | '/floors/$floorId'
     | '/locations/$locationId'
     | '/locations/new'
-    | '/rooms/$roomId'
     | '/auth/account'
     | '/devices/$deviceId'
     | '/devices/new'
     | '/buildings/'
     | '/locations/'
     | '/devices/'
-    | '/buildings/$buildingId/edit'
     | '/floors/$floorId/edit'
-    | '/locations/$locationId/edit'
     | '/rooms/$roomId/edit'
+    | '/buildings/$buildingId/edit'
+    | '/locations/$locationId/edit'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/devices/$deviceId/edit'
@@ -415,8 +441,10 @@ export interface FileRouteTypes {
     | '/admin/users/'
     | '/devices/manufacturers/'
     | '/devices/models/'
-    | '/buildings/$buildingId/floors/new'
+    | '/floors/$floorId/plans/$versionId'
+    | '/floors/$floorId/plans/new'
     | '/floors/$floorId/rooms/new'
+    | '/buildings/$buildingId/floors/new'
     | '/devices/manufacturers/$manufacturerId/edit'
     | '/devices/models/$modelId/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -424,22 +452,22 @@ export interface FileRouteTypes {
     | '/'
     | '/auth/login'
     | '/admin'
+    | '/floors/$floorId'
+    | '/rooms/$roomId'
     | '/buildings/$buildingId'
     | '/buildings/new'
-    | '/floors/$floorId'
     | '/locations/$locationId'
     | '/locations/new'
-    | '/rooms/$roomId'
     | '/auth/account'
     | '/devices/$deviceId'
     | '/devices/new'
     | '/buildings'
     | '/locations'
     | '/devices'
-    | '/buildings/$buildingId/edit'
     | '/floors/$floorId/edit'
-    | '/locations/$locationId/edit'
     | '/rooms/$roomId/edit'
+    | '/buildings/$buildingId/edit'
+    | '/locations/$locationId/edit'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/devices/$deviceId/edit'
@@ -450,13 +478,16 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/devices/manufacturers'
     | '/devices/models'
-    | '/buildings/$buildingId/floors/new'
+    | '/floors/$floorId/plans/$versionId'
+    | '/floors/$floorId/plans/new'
     | '/floors/$floorId/rooms/new'
+    | '/buildings/$buildingId/floors/new'
     | '/devices/manufacturers/$manufacturerId/edit'
     | '/devices/models/$modelId/edit'
   id:
     | '__root__'
     | '/_authenticated'
+    | '/_authenticated/_floor'
     | '/_authenticated/_map'
     | '/_authenticated/_nav'
     | '/auth/login'
@@ -464,22 +495,22 @@ export interface FileRouteTypes {
     | '/_authenticated/_map/locations'
     | '/_authenticated/_nav/admin'
     | '/_authenticated/_map/'
+    | '/_authenticated/_floor/floors/$floorId'
+    | '/_authenticated/_floor/rooms/$roomId'
     | '/_authenticated/_map/buildings/$buildingId'
     | '/_authenticated/_map/buildings/new'
-    | '/_authenticated/_map/floors/$floorId'
     | '/_authenticated/_map/locations/$locationId'
     | '/_authenticated/_map/locations/new'
-    | '/_authenticated/_map/rooms/$roomId'
     | '/_authenticated/_nav/auth/account'
     | '/_authenticated/_nav/devices/$deviceId'
     | '/_authenticated/_nav/devices/new'
     | '/_authenticated/_map/buildings/'
     | '/_authenticated/_map/locations/'
     | '/_authenticated/_nav/devices/'
+    | '/_authenticated/_floor/floors/$floorId_/edit'
+    | '/_authenticated/_floor/rooms/$roomId_/edit'
     | '/_authenticated/_map/buildings/$buildingId_/edit'
-    | '/_authenticated/_map/floors/$floorId_/edit'
     | '/_authenticated/_map/locations/$locationId_/edit'
-    | '/_authenticated/_map/rooms/$roomId_/edit'
     | '/_authenticated/_nav/admin/users/$userId'
     | '/_authenticated/_nav/admin/users/new'
     | '/_authenticated/_nav/devices/$deviceId_/edit'
@@ -490,8 +521,10 @@ export interface FileRouteTypes {
     | '/_authenticated/_nav/admin/users/'
     | '/_authenticated/_nav/devices/manufacturers/'
     | '/_authenticated/_nav/devices/models/'
+    | '/_authenticated/_floor/floors/$floorId_/plans/$versionId'
+    | '/_authenticated/_floor/floors/$floorId_/plans/new'
+    | '/_authenticated/_floor/floors/$floorId_/rooms/new'
     | '/_authenticated/_map/buildings/$buildingId_/floors/new'
-    | '/_authenticated/_map/floors/$floorId_/rooms/new'
     | '/_authenticated/_nav/devices/manufacturers/$manufacturerId_/edit'
     | '/_authenticated/_nav/devices/models/$modelId_/edit'
   fileRoutesById: FileRoutesById
@@ -509,6 +542,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/_floor': {
+      id: '/_authenticated/_floor'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedFloorRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/_map': {
       id: '/_authenticated/_map'
@@ -559,6 +599,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNavAdminRouteImport
       parentRoute: typeof AuthenticatedNavRoute
     }
+    '/_authenticated/_floor/floors/$floorId': {
+      id: '/_authenticated/_floor/floors/$floorId'
+      path: '/floors/$floorId'
+      fullPath: '/floors/$floorId'
+      preLoaderRoute: typeof AuthenticatedFloorFloorsFloorIdRouteImport
+      parentRoute: typeof AuthenticatedFloorRoute
+    }
+    '/_authenticated/_floor/rooms/$roomId': {
+      id: '/_authenticated/_floor/rooms/$roomId'
+      path: '/rooms/$roomId'
+      fullPath: '/rooms/$roomId'
+      preLoaderRoute: typeof AuthenticatedFloorRoomsRoomIdRouteImport
+      parentRoute: typeof AuthenticatedFloorRoute
+    }
     '/_authenticated/_map/buildings/': {
       id: '/_authenticated/_map/buildings/'
       path: '/'
@@ -580,13 +634,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMapBuildingsNewRouteImport
       parentRoute: typeof AuthenticatedMapBuildingsRoute
     }
-    '/_authenticated/_map/floors/$floorId': {
-      id: '/_authenticated/_map/floors/$floorId'
-      path: '/floors/$floorId'
-      fullPath: '/floors/$floorId'
-      preLoaderRoute: typeof AuthenticatedMapFloorsFloorIdRouteImport
-      parentRoute: typeof AuthenticatedMapRoute
-    }
     '/_authenticated/_map/locations/': {
       id: '/_authenticated/_map/locations/'
       path: '/'
@@ -607,13 +654,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/locations/new'
       preLoaderRoute: typeof AuthenticatedMapLocationsNewRouteImport
       parentRoute: typeof AuthenticatedMapLocationsRoute
-    }
-    '/_authenticated/_map/rooms/$roomId': {
-      id: '/_authenticated/_map/rooms/$roomId'
-      path: '/rooms/$roomId'
-      fullPath: '/rooms/$roomId'
-      preLoaderRoute: typeof AuthenticatedMapRoomsRoomIdRouteImport
-      parentRoute: typeof AuthenticatedMapRoute
     }
     '/_authenticated/_nav/auth/account': {
       id: '/_authenticated/_nav/auth/account'
@@ -643,6 +683,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNavDevicesNewRouteImport
       parentRoute: typeof AuthenticatedNavRoute
     }
+    '/_authenticated/_floor/floors/$floorId_/edit': {
+      id: '/_authenticated/_floor/floors/$floorId_/edit'
+      path: '/floors/$floorId/edit'
+      fullPath: '/floors/$floorId/edit'
+      preLoaderRoute: typeof AuthenticatedFloorFloorsFloorIdEditRouteImport
+      parentRoute: typeof AuthenticatedFloorRoute
+    }
+    '/_authenticated/_floor/rooms/$roomId_/edit': {
+      id: '/_authenticated/_floor/rooms/$roomId_/edit'
+      path: '/rooms/$roomId/edit'
+      fullPath: '/rooms/$roomId/edit'
+      preLoaderRoute: typeof AuthenticatedFloorRoomsRoomIdEditRouteImport
+      parentRoute: typeof AuthenticatedFloorRoute
+    }
     '/_authenticated/_map/buildings/$buildingId_/edit': {
       id: '/_authenticated/_map/buildings/$buildingId_/edit'
       path: '/$buildingId/edit'
@@ -650,26 +704,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMapBuildingsBuildingIdEditRouteImport
       parentRoute: typeof AuthenticatedMapBuildingsRoute
     }
-    '/_authenticated/_map/floors/$floorId_/edit': {
-      id: '/_authenticated/_map/floors/$floorId_/edit'
-      path: '/floors/$floorId/edit'
-      fullPath: '/floors/$floorId/edit'
-      preLoaderRoute: typeof AuthenticatedMapFloorsFloorIdEditRouteImport
-      parentRoute: typeof AuthenticatedMapRoute
-    }
     '/_authenticated/_map/locations/$locationId_/edit': {
       id: '/_authenticated/_map/locations/$locationId_/edit'
       path: '/$locationId/edit'
       fullPath: '/locations/$locationId/edit'
       preLoaderRoute: typeof AuthenticatedMapLocationsLocationIdEditRouteImport
       parentRoute: typeof AuthenticatedMapLocationsRoute
-    }
-    '/_authenticated/_map/rooms/$roomId_/edit': {
-      id: '/_authenticated/_map/rooms/$roomId_/edit'
-      path: '/rooms/$roomId/edit'
-      fullPath: '/rooms/$roomId/edit'
-      preLoaderRoute: typeof AuthenticatedMapRoomsRoomIdEditRouteImport
-      parentRoute: typeof AuthenticatedMapRoute
     }
     '/_authenticated/_nav/admin/users/': {
       id: '/_authenticated/_nav/admin/users/'
@@ -741,19 +781,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNavDevicesModelsNewRouteImport
       parentRoute: typeof AuthenticatedNavRoute
     }
+    '/_authenticated/_floor/floors/$floorId_/plans/$versionId': {
+      id: '/_authenticated/_floor/floors/$floorId_/plans/$versionId'
+      path: '/floors/$floorId/plans/$versionId'
+      fullPath: '/floors/$floorId/plans/$versionId'
+      preLoaderRoute: typeof AuthenticatedFloorFloorsFloorIdPlansVersionIdRouteImport
+      parentRoute: typeof AuthenticatedFloorRoute
+    }
+    '/_authenticated/_floor/floors/$floorId_/plans/new': {
+      id: '/_authenticated/_floor/floors/$floorId_/plans/new'
+      path: '/floors/$floorId/plans/new'
+      fullPath: '/floors/$floorId/plans/new'
+      preLoaderRoute: typeof AuthenticatedFloorFloorsFloorIdPlansNewRouteImport
+      parentRoute: typeof AuthenticatedFloorRoute
+    }
+    '/_authenticated/_floor/floors/$floorId_/rooms/new': {
+      id: '/_authenticated/_floor/floors/$floorId_/rooms/new'
+      path: '/floors/$floorId/rooms/new'
+      fullPath: '/floors/$floorId/rooms/new'
+      preLoaderRoute: typeof AuthenticatedFloorFloorsFloorIdRoomsNewRouteImport
+      parentRoute: typeof AuthenticatedFloorRoute
+    }
     '/_authenticated/_map/buildings/$buildingId_/floors/new': {
       id: '/_authenticated/_map/buildings/$buildingId_/floors/new'
       path: '/$buildingId/floors/new'
       fullPath: '/buildings/$buildingId/floors/new'
       preLoaderRoute: typeof AuthenticatedMapBuildingsBuildingIdFloorsNewRouteImport
       parentRoute: typeof AuthenticatedMapBuildingsRoute
-    }
-    '/_authenticated/_map/floors/$floorId_/rooms/new': {
-      id: '/_authenticated/_map/floors/$floorId_/rooms/new'
-      path: '/floors/$floorId/rooms/new'
-      fullPath: '/floors/$floorId/rooms/new'
-      preLoaderRoute: typeof AuthenticatedMapFloorsFloorIdRoomsNewRouteImport
-      parentRoute: typeof AuthenticatedMapRoute
     }
     '/_authenticated/_nav/devices/manufacturers/$manufacturerId_/edit': {
       id: '/_authenticated/_nav/devices/manufacturers/$manufacturerId_/edit'
@@ -771,6 +825,34 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthenticatedFloorRouteChildren {
+  AuthenticatedFloorFloorsFloorIdRoute: typeof AuthenticatedFloorFloorsFloorIdRoute
+  AuthenticatedFloorRoomsRoomIdRoute: typeof AuthenticatedFloorRoomsRoomIdRoute
+  AuthenticatedFloorFloorsFloorIdEditRoute: typeof AuthenticatedFloorFloorsFloorIdEditRoute
+  AuthenticatedFloorRoomsRoomIdEditRoute: typeof AuthenticatedFloorRoomsRoomIdEditRoute
+  AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute: typeof AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute
+  AuthenticatedFloorFloorsFloorIdPlansNewRoute: typeof AuthenticatedFloorFloorsFloorIdPlansNewRoute
+  AuthenticatedFloorFloorsFloorIdRoomsNewRoute: typeof AuthenticatedFloorFloorsFloorIdRoomsNewRoute
+}
+
+const AuthenticatedFloorRouteChildren: AuthenticatedFloorRouteChildren = {
+  AuthenticatedFloorFloorsFloorIdRoute: AuthenticatedFloorFloorsFloorIdRoute,
+  AuthenticatedFloorRoomsRoomIdRoute: AuthenticatedFloorRoomsRoomIdRoute,
+  AuthenticatedFloorFloorsFloorIdEditRoute:
+    AuthenticatedFloorFloorsFloorIdEditRoute,
+  AuthenticatedFloorRoomsRoomIdEditRoute:
+    AuthenticatedFloorRoomsRoomIdEditRoute,
+  AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute:
+    AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute,
+  AuthenticatedFloorFloorsFloorIdPlansNewRoute:
+    AuthenticatedFloorFloorsFloorIdPlansNewRoute,
+  AuthenticatedFloorFloorsFloorIdRoomsNewRoute:
+    AuthenticatedFloorFloorsFloorIdRoomsNewRoute,
+}
+
+const AuthenticatedFloorRouteWithChildren =
+  AuthenticatedFloorRoute._addFileChildren(AuthenticatedFloorRouteChildren)
 
 interface AuthenticatedMapBuildingsRouteChildren {
   AuthenticatedMapBuildingsBuildingIdRoute: typeof AuthenticatedMapBuildingsBuildingIdRoute
@@ -823,24 +905,12 @@ interface AuthenticatedMapRouteChildren {
   AuthenticatedMapBuildingsRoute: typeof AuthenticatedMapBuildingsRouteWithChildren
   AuthenticatedMapLocationsRoute: typeof AuthenticatedMapLocationsRouteWithChildren
   AuthenticatedMapIndexRoute: typeof AuthenticatedMapIndexRoute
-  AuthenticatedMapFloorsFloorIdRoute: typeof AuthenticatedMapFloorsFloorIdRoute
-  AuthenticatedMapRoomsRoomIdRoute: typeof AuthenticatedMapRoomsRoomIdRoute
-  AuthenticatedMapFloorsFloorIdEditRoute: typeof AuthenticatedMapFloorsFloorIdEditRoute
-  AuthenticatedMapRoomsRoomIdEditRoute: typeof AuthenticatedMapRoomsRoomIdEditRoute
-  AuthenticatedMapFloorsFloorIdRoomsNewRoute: typeof AuthenticatedMapFloorsFloorIdRoomsNewRoute
 }
 
 const AuthenticatedMapRouteChildren: AuthenticatedMapRouteChildren = {
   AuthenticatedMapBuildingsRoute: AuthenticatedMapBuildingsRouteWithChildren,
   AuthenticatedMapLocationsRoute: AuthenticatedMapLocationsRouteWithChildren,
   AuthenticatedMapIndexRoute: AuthenticatedMapIndexRoute,
-  AuthenticatedMapFloorsFloorIdRoute: AuthenticatedMapFloorsFloorIdRoute,
-  AuthenticatedMapRoomsRoomIdRoute: AuthenticatedMapRoomsRoomIdRoute,
-  AuthenticatedMapFloorsFloorIdEditRoute:
-    AuthenticatedMapFloorsFloorIdEditRoute,
-  AuthenticatedMapRoomsRoomIdEditRoute: AuthenticatedMapRoomsRoomIdEditRoute,
-  AuthenticatedMapFloorsFloorIdRoomsNewRoute:
-    AuthenticatedMapFloorsFloorIdRoomsNewRoute,
 }
 
 const AuthenticatedMapRouteWithChildren =
@@ -909,11 +979,13 @@ const AuthenticatedNavRouteWithChildren =
   AuthenticatedNavRoute._addFileChildren(AuthenticatedNavRouteChildren)
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedFloorRoute: typeof AuthenticatedFloorRouteWithChildren
   AuthenticatedMapRoute: typeof AuthenticatedMapRouteWithChildren
   AuthenticatedNavRoute: typeof AuthenticatedNavRouteWithChildren
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedFloorRoute: AuthenticatedFloorRouteWithChildren,
   AuthenticatedMapRoute: AuthenticatedMapRouteWithChildren,
   AuthenticatedNavRoute: AuthenticatedNavRouteWithChildren,
 }

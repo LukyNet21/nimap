@@ -102,6 +102,7 @@ var uploadPolicy = map[string]uploadRule{
 	"image/gif":       {apitypes.AssetTypeImage, ".gif", []string{".gif"}, 25 * 1024 * 1024},
 	"image/webp":      {apitypes.AssetTypeImage, ".webp", []string{".webp"}, 25 * 1024 * 1024},
 	"application/pdf": {apitypes.AssetTypeDocument, ".pdf", []string{".pdf"}, 100 * 1024 * 1024},
+	"image/svg+xml":   {apitypes.AssetTypeDocument, ".svg", []string{".svg"}, 25 * 1024 * 1024},
 	"video/mp4":       {apitypes.AssetTypeVideo, ".mp4", []string{".mp4", ".m4v"}, 100 * 1024 * 1024},
 	"video/webm":      {apitypes.AssetTypeVideo, ".webm", []string{".webm"}, 100 * 1024 * 1024},
 }
@@ -173,11 +174,14 @@ func RegisterAssets(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store *med
 
 		contentType, _, _ := strings.Cut(http.DetectContentType(head), ";")
 		ext := strings.ToLower(filepath.Ext(filename))
+		if ext == ".svg" && bytes.Contains(head, []byte("<svg")) {
+			contentType = "image/svg+xml"
+		}
 
 		rule, ok := uploadPolicy[contentType]
 		if !ok || !slices.Contains(rule.exts, ext) {
 			return nil, huma.Error415UnsupportedMediaType(
-				"that kind of file cannot be uploaded; images, PDFs and videos can",
+				"that kind of file cannot be uploaded; images, PDFs, SVG drawings and videos can",
 			)
 		}
 
@@ -341,6 +345,8 @@ func RegisterAssets(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store *med
 				variant = media.VariantThumb
 			case apitypes.AssetVariantPreview:
 				variant = media.VariantPreview
+			case apitypes.AssetVariantPlanSmall:
+				variant = media.VariantPlanSmall
 			}
 		}
 

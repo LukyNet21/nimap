@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -238,7 +239,7 @@ func RegisterFloors(api huma.API, q *gen.Queries) {
 		Method:        http.MethodDelete,
 		Path:          "/api/floors/{id}",
 		Summary:       "Deletes the floor with the provided id",
-		Description:   "Refused while the floor has any room.",
+		Description:   "Refused while the floor has any room or floor plan version.",
 		Tags:          []string{"floors"},
 		DefaultStatus: http.StatusNoContent,
 		Metadata:      map[string]any{requirePermissionMetaKey: auth.WriteRecords},
@@ -255,10 +256,22 @@ func RegisterFloors(api huma.API, q *gen.Queries) {
 			if err != nil {
 				return nil, huma.Error500InternalServerError("floor deletion failed")
 			}
+			plans, err := q.CountFloorPlanVersionsOnFloor(ctx, in.ID)
+			if err != nil {
+				return nil, huma.Error500InternalServerError("floor deletion failed")
+			}
+
+			var holding []string
+			if rooms > 0 {
+				holding = append(holding, text.Plural(rooms, "room", "rooms"))
+			}
+			if plans > 0 {
+				holding = append(holding, text.Plural(plans, "floor plan version", "floor plan versions"))
+			}
 
 			return nil, huma.Error409Conflict(fmt.Sprintf(
 				"floor still has %s; decommission it instead of deleting it",
-				text.Plural(rooms, "room", "rooms"),
+				strings.Join(holding, " and "),
 			))
 		}
 

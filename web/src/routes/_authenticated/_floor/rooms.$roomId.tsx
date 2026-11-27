@@ -1,5 +1,4 @@
 import { useListAssets } from '#/api/assets/assets'
-import { useGetBuilding } from '#/api/buildings/buildings'
 import { getGetFloorQueryKey } from '#/api/floors/floors'
 import {
   getGetRoomQueryKey,
@@ -40,17 +39,18 @@ import { useCan } from '#/lib/auth'
 import { useLifecycleStatusLabels } from '#/lib/lifecycle'
 import type { LifecycleStatus } from '#/lib/lifecycle'
 import { multiPolygonBounds, useWorldMap } from '#/lib/map'
+import { useFloorView } from '#/components/floor/floor-view'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Crosshair, Pencil, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as zod from 'zod'
 
 const TABS = ['overview', 'files'] as const
 type Tab = (typeof TABS)[number]
 
-export const Route = createFileRoute('/_authenticated/_map/rooms/$roomId')({
+export const Route = createFileRoute('/_authenticated/_floor/rooms/$roomId')({
   validateSearch: zod.object({
     tab: zod.enum(TABS).optional().catch(undefined),
   }),
@@ -76,12 +76,6 @@ function ViewRoom() {
   const buildingId = room?.building.id ?? ''
   const floorId = room?.floor.id ?? ''
 
-  const { data: buildingData } = useGetBuilding(buildingId, {
-    query: { enabled: buildingId !== '' },
-  })
-  const footprint =
-    buildingData?.status === 200 ? buildingData.data.footprint : undefined
-
   const { data: assetsData } = useListAssets({
     resourceType: 'room',
     resourceId: roomId,
@@ -89,12 +83,11 @@ function ViewRoom() {
   const assets = assetsData?.status === 200 ? assetsData.data : undefined
 
   const outline = room?.outline
+  const { frame: frameFloor } = useFloorView()
   const frame = useCallback(() => {
-    const shape = outline ?? footprint
-    if (shape) fitBounds(multiPolygonBounds(shape), 21)
-  }, [outline, footprint, fitBounds])
-
-  useEffect(frame, [frame])
+    if (outline) fitBounds(multiPolygonBounds(outline), 21)
+    else frameFloor()
+  }, [outline, fitBounds, frameFloor])
 
   if (isPending) {
     return (

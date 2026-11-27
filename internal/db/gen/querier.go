@@ -11,10 +11,13 @@ import (
 )
 
 type Querier interface {
+	ActivateFloorPlanVersion(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	AllocateDeviceCode(ctx context.Context, arg AllocateDeviceCodeParams) (string, error)
+	ArchiveActiveFloorPlanVersion(ctx context.Context, floorID uuid.UUID) (int64, error)
 	CountBuildingsInLocation(ctx context.Context, locationID uuid.UUID) (int64, error)
 	CountDeviceModelsWithManufacturer(ctx context.Context, manufacturerID uuid.UUID) (int64, error)
 	CountDevicesWithModel(ctx context.Context, deviceModelID *uuid.UUID) (int64, error)
+	CountFloorPlanVersionsOnFloor(ctx context.Context, floorID uuid.UUID) (int64, error)
 	CountFloorsInBuilding(ctx context.Context, buildingID uuid.UUID) (int64, error)
 	CountLocationChildren(ctx context.Context, id uuid.UUID) (int64, error)
 	CountRoomsOnFloor(ctx context.Context, floorID uuid.UUID) (int64, error)
@@ -28,6 +31,7 @@ type Querier interface {
 	CreateDeviceModelAssetAttachment(ctx context.Context, arg CreateDeviceModelAssetAttachmentParams) (AssetAttachment, error)
 	CreateFloor(ctx context.Context, arg CreateFloorParams) (uuid.UUID, error)
 	CreateFloorAssetAttachment(ctx context.Context, arg CreateFloorAssetAttachmentParams) (AssetAttachment, error)
+	CreateFloorPlanVersion(ctx context.Context, arg CreateFloorPlanVersionParams) (uuid.UUID, error)
 	CreateLocation(ctx context.Context, arg CreateLocationParams) (CreateLocationRow, error)
 	CreateLocationAssetAttachment(ctx context.Context, arg CreateLocationAssetAttachmentParams) (AssetAttachment, error)
 	CreateManufacturer(ctx context.Context, arg CreateManufacturerParams) (Manufacturer, error)
@@ -41,17 +45,21 @@ type Querier interface {
 	DeleteBuilding(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteDevice(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteDeviceModel(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteDraftFloorPlanVersion(ctx context.Context, id uuid.UUID) (DeleteDraftFloorPlanVersionRow, error)
 	DeleteFloor(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteLocation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteManufacturer(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteRoom(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteUser(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteUserIdentity(ctx context.Context, arg DeleteUserIdentityParams) (int64, error)
+	GetActiveFloorPlanVersionID(ctx context.Context, floorID uuid.UUID) (uuid.UUID, error)
 	GetAsset(ctx context.Context, id uuid.UUID) (Asset, error)
 	GetBuilding(ctx context.Context, id uuid.UUID) (GetBuildingRow, error)
 	GetDevice(ctx context.Context, id uuid.UUID) (GetDeviceRow, error)
 	GetDeviceModel(ctx context.Context, id uuid.UUID) (GetDeviceModelRow, error)
 	GetFloor(ctx context.Context, id uuid.UUID) (GetFloorRow, error)
+	GetFloorBuildingExtent(ctx context.Context, floorID uuid.UUID) (GetFloorBuildingExtentRow, error)
+	GetFloorPlanVersion(ctx context.Context, id uuid.UUID) (GetFloorPlanVersionRow, error)
 	GetLocation(ctx context.Context, id uuid.UUID) (GetLocationRow, error)
 	GetManufacturer(ctx context.Context, id uuid.UUID) (Manufacturer, error)
 	GetRoom(ctx context.Context, id uuid.UUID) (GetRoomRow, error)
@@ -72,6 +80,7 @@ type Querier interface {
 	ListDeviceTypes(ctx context.Context) ([]ListDeviceTypesRow, error)
 	ListDevices(ctx context.Context, arg ListDevicesParams) ([]ListDevicesRow, error)
 	ListFloorAssets(ctx context.Context, floorID *uuid.UUID) ([]ListFloorAssetsRow, error)
+	ListFloorPlanVersions(ctx context.Context, floorID uuid.UUID) ([]ListFloorPlanVersionsRow, error)
 	ListFloors(ctx context.Context, arg ListFloorsParams) ([]ListFloorsRow, error)
 	ListImageAssets(ctx context.Context) ([]ListImageAssetsRow, error)
 	ListLocationAssets(ctx context.Context, locationID *uuid.UUID) ([]ListLocationAssetsRow, error)
@@ -84,6 +93,7 @@ type Querier interface {
 	ListUserAPIKeys(ctx context.Context, userID uuid.UUID) ([]ListUserAPIKeysRow, error)
 	ListUserIdentities(ctx context.Context, userID uuid.UUID) ([]ListUserIdentitiesRow, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
+	MoveRoomsOnFloor(ctx context.Context, arg MoveRoomsOnFloorParams) (int64, error)
 	// Picks the location whose area a footprint overlaps the most, so a building
 	// drawn inside a campus lands in the campus rather than in whichever location
 	// happened to be found first. Out-of-service locations are never suggested, and
@@ -101,6 +111,7 @@ type Querier interface {
 	UpdateDeviceModelStatus(ctx context.Context, arg UpdateDeviceModelStatusParams) (uuid.UUID, error)
 	UpdateDeviceStatus(ctx context.Context, arg UpdateDeviceStatusParams) (uuid.UUID, error)
 	UpdateFloor(ctx context.Context, arg UpdateFloorParams) (uuid.UUID, error)
+	UpdateFloorPlanGeoreference(ctx context.Context, arg UpdateFloorPlanGeoreferenceParams) (uuid.UUID, error)
 	UpdateFloorStatus(ctx context.Context, arg UpdateFloorStatusParams) (uuid.UUID, error)
 	// Leaves the status alone: taking a location out of service is its own
 	// operation, the same split the buildings queries make.

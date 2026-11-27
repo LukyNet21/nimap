@@ -197,6 +197,7 @@ export function MapProvider({ children }: { children: ReactNode }) {
         maxZoom: move.maxZoom,
         padding: 48,
         duration: 1500,
+        bearing: map.getBearing(),
       },
     )
   }, [])

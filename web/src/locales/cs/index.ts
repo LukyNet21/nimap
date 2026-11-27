@@ -14,6 +14,7 @@ import manufacturers from './manufacturers'
 import buildings from './buildings'
 import locations from './locations'
 import floors from './floors'
+import floorPlans from './floorPlans'
 import rooms from './rooms'
 
 export default {
@@ -31,5 +32,6 @@ export default {
   buildings,
   locations,
   floors,
+  floorPlans,
   rooms,
 } satisfies Translation<typeof en>

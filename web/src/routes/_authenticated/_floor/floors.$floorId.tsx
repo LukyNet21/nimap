@@ -1,5 +1,4 @@
 import { useListAssets } from '#/api/assets/assets'
-import { useGetBuilding } from '#/api/buildings/buildings'
 import {
   getGetFloorQueryKey,
   getListFloorsQueryKey,
@@ -9,6 +8,7 @@ import {
 } from '#/api/floors/floors'
 import { useListRooms } from '#/api/rooms/rooms'
 import { AssetList } from '#/components/asset-list'
+import { FloorPlanVersions } from '#/components/floor-plan-versions'
 import {
   Detail,
   DetailEmpty,
@@ -40,20 +40,18 @@ import { toast } from '#/components/ui/toast'
 import { useCan } from '#/lib/auth'
 import { useLifecycleStatusLabels } from '#/lib/lifecycle'
 import type { LifecycleStatus } from '#/lib/lifecycle'
-import { multiPolygonBounds, useWorldMap } from '#/lib/map'
+import { useFloorView } from '#/components/floor/floor-view'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Crosshair, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as zod from 'zod'
 
-const TABS = ['rooms', 'overview', 'files'] as const
+const TABS = ['rooms', 'plan', 'overview', 'files'] as const
 type Tab = (typeof TABS)[number]
 
-const FLOOR_ZOOM = 20
-
-export const Route = createFileRoute('/_authenticated/_map/floors/$floorId')({
+export const Route = createFileRoute('/_authenticated/_floor/floors/$floorId')({
   validateSearch: zod.object({
     tab: zod.enum(TABS).optional().catch(undefined),
   }),
@@ -69,19 +67,13 @@ function ViewFloor() {
   const deleteFloor = useDeleteFloor()
   const updateStatus = useUpdateFloorStatus()
   const queryClient = useQueryClient()
-  const { fitBounds } = useWorldMap()
+  const { frame } = useFloorView()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const { tab = 'rooms' } = Route.useSearch()
   const navigate = Route.useNavigate()
 
   const floor = data?.status === 200 ? data.data : undefined
   const buildingId = floor?.building.id ?? ''
-
-  const { data: buildingData } = useGetBuilding(buildingId, {
-    query: { enabled: buildingId !== '' },
-  })
-  const footprint =
-    buildingData?.status === 200 ? buildingData.data.footprint : undefined
 
   const { data: roomsData } = useListRooms({ floorId })
   const rooms = roomsData?.status === 200 ? roomsData.data : []
@@ -91,12 +83,6 @@ function ViewFloor() {
     resourceId: floorId,
   })
   const assets = assetsData?.status === 200 ? assetsData.data : undefined
-
-  const frame = useCallback(() => {
-    if (footprint) fitBounds(multiPolygonBounds(footprint), FLOOR_ZOOM)
-  }, [footprint, fitBounds])
-
-  useEffect(frame, [frame])
 
   if (isPending) {
     return (
@@ -262,6 +248,7 @@ function ViewFloor() {
               <RecordTab value="rooms" count={rooms.length}>
                 {t('tabs.rooms')}
               </RecordTab>
+              <RecordTab value="plan">{t('tabs.plan')}</RecordTab>
               <RecordTab value="overview">
                 {t('common:tabs.overview')}
               </RecordTab>
@@ -317,6 +304,12 @@ function ViewFloor() {
                   </li>
                 ))}
               </RelatedList>
+            </DetailGrid>
+          </TabsContent>
+
+          <TabsContent value="plan">
+            <DetailGrid>
+              <FloorPlanVersions floorId={floorId} />
             </DetailGrid>
           </TabsContent>
 

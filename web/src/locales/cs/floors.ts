@@ -7,6 +7,7 @@ export default {
     rooms: 'Místnosti',
   },
   tabs: {
+    plan: 'Půdorys',
     rooms: 'Místnosti',
   },
   form: {
@@ -42,6 +43,9 @@ export default {
     noRooms: 'Na tomto podlaží zatím nejsou žádné místnosti.',
     addRoom: 'Přidat místnost',
     noOutline: ' · nezakreslená',
+  },
+  map: {
+    background: 'Podkladová mapa',
   },
   switcher: {
     label: 'Podlaží',

@@ -276,4 +276,8 @@ FROM assets a
 WHERE NOT EXISTS (
   SELECT 1 FROM asset_attachments aa WHERE aa.asset_id = a.id
 )
+  AND NOT EXISTS (
+    SELECT 1 FROM floor_plan_versions v
+    WHERE v.source_asset_id = a.id OR v.raster_asset_id = a.id
+  )
 ORDER BY a.created_at;

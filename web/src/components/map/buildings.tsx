@@ -3,7 +3,6 @@ import type { listBuildingsResponse } from '#/api/buildings/buildings'
 import { Layer, Source } from 'react-map-gl/maplibre'
 import { useMapColors } from './colors'
 import { useMatchRoute } from '@tanstack/react-router'
-import { useViewedFloor } from './floor'
 
 function toFeatures(data: listBuildingsResponse) {
   if (data.status !== 200) return
@@ -24,7 +23,6 @@ export function BuildingsSource() {
   const matchRoute = useMatchRoute()
   const viewed = matchRoute({ to: '/buildings/$buildingId' })
   const edited = matchRoute({ to: '/buildings/$buildingId/edit' })
-  const { buildingId: floorBuildingId } = useViewedFloor()
   const { data } = useListBuildings(undefined, {
     query: {
       select: toFeatures,
@@ -33,7 +31,7 @@ export function BuildingsSource() {
 
   const selectedId = viewed ? viewed.buildingId : undefined
 
-  const hiddenId = edited ? edited.buildingId : floorBuildingId
+  const hiddenId = edited ? edited.buildingId : undefined
 
   return (
     <Source

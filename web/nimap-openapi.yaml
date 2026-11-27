@@ -55,6 +55,23 @@ components:
         - id
         - asset
       type: object
+    AssetPagesResponse:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/AssetPagesResponse.json
+          format: uri
+          readOnly: true
+          type: string
+        pageCount:
+          description: Pages a floor plan can be drawn from; only a PDF has more than one
+          format: int64
+          type: integer
+      required:
+        - pageCount
+      type: object
     AssetResponse:
       additionalProperties: false
       properties:
@@ -391,6 +408,30 @@ components:
       required:
         - name
         - status
+      type: object
+    CreateFloorPlanVersionRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/CreateFloorPlanVersionRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        description:
+          minLength: 1
+          type: string
+        page:
+          description: The page of a PDF to draw the plan from; defaults to the first
+          format: int32
+          minimum: 1
+          type: integer
+        sourceAssetId:
+          description: An uploaded PDF, SVG or image
+          type: string
+      required:
+        - sourceAssetId
       type: object
     CreateFloorRequest:
       additionalProperties: false
@@ -866,6 +907,113 @@ components:
           format: uri
           type: string
       type: object
+    FloorPlanGeoreference:
+      additionalProperties: false
+      properties:
+        anchor:
+          $ref: "#/components/schemas/LonLat"
+          description: Where the centre of the plan lies on the map
+        corners:
+          description: "Corners of the raster on the map: top left, top right, bottom right, bottom left"
+          items:
+            $ref: "#/components/schemas/LonLat"
+          type: array
+        pixelSize:
+          description: Real metres covered by one pixel of the raster
+          format: double
+          type: number
+        rotation:
+          description: Degrees clockwise from north
+          format: double
+          type: number
+      required:
+        - anchor
+        - rotation
+        - pixelSize
+        - corners
+      type: object
+    FloorPlanRaster:
+      additionalProperties: false
+      properties:
+        assetId:
+          description: The image the map draws; the plan-small variant of the asset is at most 4096 pixels on its longest edge
+          type: string
+        height:
+          format: int32
+          type: integer
+        width:
+          format: int32
+          type: integer
+      required:
+        - assetId
+        - width
+        - height
+      type: object
+    FloorPlanSource:
+      additionalProperties: false
+      properties:
+        assetId:
+          type: string
+        contentType:
+          type: string
+        filename:
+          type: string
+        page:
+          description: The page of a PDF the plan was drawn from
+          format: int32
+          type: integer
+      required:
+        - assetId
+        - filename
+        - contentType
+      type: object
+    FloorPlanVersionResponse:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/FloorPlanVersionResponse.json
+          format: uri
+          readOnly: true
+          type: string
+        activatedAt:
+          format: date-time
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        description:
+          type: string
+        floorId:
+          type: string
+        georeference:
+          $ref: "#/components/schemas/FloorPlanGeoreference"
+        id:
+          type: string
+        raster:
+          $ref: "#/components/schemas/FloorPlanRaster"
+        source:
+          $ref: "#/components/schemas/FloorPlanSource"
+        status:
+          enum:
+            - draft
+            - active
+            - archived
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+        - id
+        - floorId
+        - source
+        - raster
+        - georeference
+        - status
+        - createdAt
+        - updatedAt
+      type: object
     FloorRef:
       additionalProperties: false
       properties:
@@ -1031,6 +1179,23 @@ components:
       required:
         - username
         - password
+      type: object
+    LonLat:
+      additionalProperties: false
+      properties:
+        lat:
+          format: double
+          maximum: 85
+          minimum: -85
+          type: number
+        lon:
+          format: double
+          maximum: 180
+          minimum: -180
+          type: number
+      required:
+        - lon
+        - lat
       type: object
     ManufacturerRef:
       additionalProperties: false
@@ -1677,6 +1842,37 @@ components:
       required:
         - status
       type: object
+    UpdateFloorPlanGeoreferenceRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/UpdateFloorPlanGeoreferenceRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        anchor:
+          $ref: "#/components/schemas/LonLat"
+          description: Where the centre of the plan lies on the map
+        moveObjects:
+          description: On the active version, move the rooms of the floor along with the plan so they stay where they were drawn on it
+          type: boolean
+        pixelSize:
+          description: Real metres covered by one pixel of the raster
+          exclusiveMinimum: 0
+          format: double
+          type: number
+        rotation:
+          description: Degrees clockwise from north; any value is brought into 0 to 360
+          format: double
+          type: number
+      required:
+        - anchor
+        - rotation
+        - pixelSize
+        - moveObjects
+      type: object
     UpdateFloorRequest:
       additionalProperties: false
       properties:
@@ -2286,6 +2482,7 @@ paths:
               - original
               - thumb
               - preview
+              - plan-small
             type: string
       responses:
         "200":
@@ -2308,6 +2505,71 @@ paths:
       summary: Returns the bytes of the asset with the provided id
       tags:
         - assets
+  /api/assets/{id}/pages:
+    get:
+      operationId: get-asset-pages
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetPagesResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Counts the pages a floor plan can be drawn from in the asset with the provided id
+      tags:
+        - floor-plans
+  /api/assets/{id}/pages/{page}:
+    get:
+      operationId: get-asset-page
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: page
+          required: true
+          schema:
+            format: int64
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            image/png:
+              schema:
+                contentMediaType: application/octet-stream
+                format: binary
+                type: string
+          description: The page
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns a small PNG of one page of a PDF or SVG asset, to choose a floor plan from
+      tags:
+        - floor-plans
   /api/attachments/{id}:
     delete:
       description: The file goes too, unless something else still points at it.
@@ -3298,7 +3560,7 @@ paths:
         - floors
   /api/floors/{id}:
     delete:
-      description: Refused while the floor has any room.
+      description: Refused while the floor has any room or floor plan version.
       operationId: delete-floor
       parameters:
         - in: path
@@ -3381,6 +3643,70 @@ paths:
       summary: Updates the floor with the provided id
       tags:
         - floors
+  /api/floors/{id}/plan-versions:
+    get:
+      operationId: list-floor-plan-versions
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/FloorPlanVersionResponse"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns the floor plan versions of the floor with the provided id, newest first
+      tags:
+        - floor-plans
+    post:
+      description: The draft starts where the active version lies, at the same real size, or otherwise over the building. It becomes the floor's plan only once activated.
+      operationId: create-floor-plan-version
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFloorPlanVersionRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorPlanVersionResponse"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Draws a new draft floor plan version from an uploaded file
+      tags:
+        - floor-plans
   /api/floors/{id}/status:
     patch:
       operationId: update-floor-status
@@ -3763,6 +4089,122 @@ paths:
       summary: Updates the manufacturer with the provided id
       tags:
         - manufacturers
+  /api/plan-versions/{id}:
+    delete:
+      description: Active and archived versions are the floor's history and are refused.
+      operationId: delete-floor-plan-version
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Deletes the draft floor plan version with the provided id
+      tags:
+        - floor-plans
+    get:
+      operationId: get-floor-plan-version
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorPlanVersionResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns the floor plan version with the provided id
+      tags:
+        - floor-plans
+  /api/plan-versions/{id}/activate:
+    post:
+      description: The version that was active until now is archived.
+      operationId: activate-floor-plan-version
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorPlanVersionResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Makes the draft floor plan version with the provided id the floor's plan
+      tags:
+        - floor-plans
+  /api/plan-versions/{id}/georeference:
+    put:
+      description: An archived version keeps where it was and is refused.
+      operationId: update-floor-plan-georeference
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFloorPlanGeoreferenceRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorPlanVersionResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Places the floor plan version with the provided id on the map
+      tags:
+        - floor-plans
   /api/room-types:
     get:
       operationId: list-room-types
