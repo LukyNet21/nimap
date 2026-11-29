@@ -58,7 +58,7 @@ export function multiPolygonBounds(area: MultiPolygon): Bounds | undefined {
 
 type CameraMove =
   | { kind: 'center'; longitude: number; latitude: number; zoom: number }
-  | { kind: 'bounds'; bounds: Bounds; maxZoom: number }
+  | { kind: 'bounds'; bounds: Bounds; maxZoom: number; duration?: number }
 
 type MapContextValue = {
   mapRef: React.RefObject<MapRef | null>
@@ -73,6 +73,12 @@ type MapContextValue = {
   ) => void
   /** Frame an area, stopping short of `maxZoom` for the very small ones. */
   fitBounds: (bounds: Bounds | undefined, maxZoom?: number) => void
+  /**
+   * Frame an area at once, but only if nothing has asked to move the camera
+   * yet: the overview a freshly opened map starts on, which a page framing its
+   * own record must win over.
+   */
+  frameIfIdle: (bounds: Bounds | undefined) => void
   /**
    * `WorldMap` reports when the map is usable. A camera move asked for before
    * that is held back and replayed here, so deep links land on their building.
@@ -196,14 +202,18 @@ export function MapProvider({ children }: { children: ReactNode }) {
       {
         maxZoom: move.maxZoom,
         padding: 48,
-        duration: 1500,
+        duration: move.duration ?? 1500,
         bearing: map.getBearing(),
       },
     )
   }, [])
 
+  const movedRef = useRef(false)
+
   const queueMove = useCallback(
     (move: CameraMove) => {
+      movedRef.current = true
+
       if (!isMapReadyRef.current) {
         pendingMoveRef.current = move
         return
@@ -232,6 +242,16 @@ export function MapProvider({ children }: { children: ReactNode }) {
       if (!bounds || !bounds.every((value) => Number.isFinite(value))) return
 
       queueMove({ kind: 'bounds', bounds, maxZoom })
+    },
+    [queueMove],
+  )
+
+  const frameIfIdle = useCallback(
+    (bounds: Bounds | undefined) => {
+      if (movedRef.current) return
+      if (!bounds || !bounds.every((value) => Number.isFinite(value))) return
+
+      queueMove({ kind: 'bounds', bounds, maxZoom: 17, duration: 0 })
     },
     [queueMove],
   )
@@ -302,6 +322,7 @@ export function MapProvider({ children }: { children: ReactNode }) {
       mapRef,
       flyTo,
       fitBounds,
+      frameIfIdle,
       setMapReady,
       registerDraw,
       drawPolygon,
@@ -318,6 +339,7 @@ export function MapProvider({ children }: { children: ReactNode }) {
     [
       flyTo,
       fitBounds,
+      frameIfIdle,
       setMapReady,
       registerDraw,
       drawPolygon,

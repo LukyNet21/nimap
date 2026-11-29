@@ -1,4 +1,7 @@
-import { useWorldMap } from '#/lib/map'
+import { useListBuildings } from '#/api/buildings/buildings'
+import { useListLocations } from '#/api/locations/locations'
+import { multiPolygonBounds, useWorldMap } from '#/lib/map'
+import type { Bounds } from '#/lib/map'
 import Map, {
   Marker,
   NavigationControl,
@@ -23,6 +26,25 @@ export const MAP_STYLES = {
   dark: 'https://tiles.openfreemap.org/styles/dark',
 }
 
+/**
+ * Where the map was left. Coming back from a floor or a page in the nav pane
+ * opens it there again; a reload forgets it, and the map frames every
+ * building instead.
+ */
+let lastView: { longitude: number; latitude: number; zoom: number } | undefined
+
+function unionBounds(all: (Bounds | undefined)[]): Bounds | undefined {
+  const known = all.filter((bounds) => bounds !== undefined)
+  if (known.length === 0) return undefined
+
+  return [
+    Math.min(...known.map((bounds) => bounds[0])),
+    Math.min(...known.map((bounds) => bounds[1])),
+    Math.max(...known.map((bounds) => bounds[2])),
+    Math.max(...known.map((bounds) => bounds[3])),
+  ]
+}
+
 export function WorldMap() {
   const {
     mapRef,
@@ -32,9 +54,40 @@ export function WorldMap() {
     isPicking,
     placePoint,
     point,
+    frameIfIdle,
   } = useWorldMap()
   const navigate = useNavigate()
   const drawRef = useRef<TerraDraw | null>(null)
+
+  // A freshly opened map starts on every building, or every location area
+  // when there are no buildings yet. A page that frames its own record wins.
+  const resumed = useRef(lastView !== undefined)
+  const { data: buildingsData } = useListBuildings()
+  const { data: locationsData } = useListLocations()
+
+  useEffect(() => {
+    if (resumed.current || buildingsData?.status !== 200) return
+
+    if (buildingsData.data.length > 0) {
+      frameIfIdle(
+        unionBounds(
+          buildingsData.data.map((building) =>
+            multiPolygonBounds(building.footprint),
+          ),
+        ),
+      )
+      return
+    }
+
+    if (locationsData?.status !== 200) return
+    frameIfIdle(
+      unionBounds(
+        locationsData.data.map((location) =>
+          location.area ? multiPolygonBounds(location.area) : undefined,
+        ),
+      ),
+    )
+  }, [buildingsData, locationsData, frameIfIdle])
 
   const theme = useResolvedTheme()
 
@@ -113,10 +166,16 @@ export function WorldMap() {
   return (
     <Map
       ref={mapRef}
-      initialViewState={{
-        longitude: 14.42085,
-        latitude: 50.0872,
-        zoom: 8,
+      initialViewState={
+        lastView ?? { longitude: 14.42085, latitude: 50.0872, zoom: 8 }
+      }
+      onMoveEnd={(event) => {
+        const center = event.target.getCenter()
+        lastView = {
+          longitude: center.lng,
+          latitude: center.lat,
+          zoom: event.target.getZoom(),
+        }
       }}
       mapStyle={MAP_STYLES[theme]}
       style={{
