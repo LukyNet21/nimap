@@ -16,6 +16,8 @@ const config = defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallbackDenylist: [
           /^\/api\//,
           /^\/docs(\/|$)/,
