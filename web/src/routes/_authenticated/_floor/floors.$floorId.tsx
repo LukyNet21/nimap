@@ -8,6 +8,9 @@ import {
 } from '#/api/floors/floors'
 import { useListRooms } from '#/api/rooms/rooms'
 import { AssetList } from '#/components/asset-list'
+import { useGetDevice } from '#/api/devices/devices'
+import { FloorDeviceList } from '#/components/floor/device-lists'
+import { useDevicePlacement } from '#/components/floor/device-placement'
 import { FloorPlanVersions } from '#/components/floor-plan-versions'
 import {
   Detail,
@@ -44,16 +47,18 @@ import { useFloorView } from '#/components/floor/floor-view'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Crosshair, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as zod from 'zod'
 
-const TABS = ['rooms', 'plan', 'overview', 'files'] as const
+const TABS = ['rooms', 'devices', 'plan', 'overview', 'files'] as const
 type Tab = (typeof TABS)[number]
 
 export const Route = createFileRoute('/_authenticated/_floor/floors/$floorId')({
   validateSearch: zod.object({
     tab: zod.enum(TABS).optional().catch(undefined),
+    place: zod.string().optional().catch(undefined),
+    show: zod.string().optional().catch(undefined),
   }),
   component: ViewFloor,
 })
@@ -69,8 +74,36 @@ function ViewFloor() {
   const queryClient = useQueryClient()
   const { frame } = useFloorView()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const { tab = 'rooms' } = Route.useSearch()
+  const { tab = 'rooms', place, show } = Route.useSearch()
   const navigate = Route.useNavigate()
+  const { setMode } = useDevicePlacement()
+
+  // A device sent here to be placed: the floor waits for the click that says
+  // where, and the address forgets it so a reload does not start over.
+  const { data: placeData } = useGetDevice(place ?? '', {
+    query: { enabled: place !== undefined },
+  })
+  const placing = placeData?.status === 200 ? placeData.data : undefined
+  useEffect(() => {
+    if (!placing) return
+
+    setMode({ kind: 'picking', device: placing })
+    navigate({
+      search: (search) => ({ ...search, place: undefined, tab: 'devices' }),
+      replace: true,
+    })
+  }, [placing, setMode, navigate])
+
+  // A device to show: its card opens and the map goes to it.
+  useEffect(() => {
+    if (!show) return
+
+    setMode({ kind: 'idle', selectedId: show, focus: true })
+    navigate({
+      search: (search) => ({ ...search, show: undefined, tab: 'devices' }),
+      replace: true,
+    })
+  }, [show, setMode, navigate])
 
   const floor = data?.status === 200 ? data.data : undefined
   const buildingId = floor?.building.id ?? ''
@@ -190,7 +223,10 @@ function ViewFloor() {
         value={tab}
         onValueChange={(value) =>
           navigate({
-            search: { tab: value === 'rooms' ? undefined : (value as Tab) },
+            search: (search) => ({
+              ...search,
+              tab: value === 'rooms' ? undefined : (value as Tab),
+            }),
             replace: true,
           })
         }
@@ -248,6 +284,7 @@ function ViewFloor() {
               <RecordTab value="rooms" count={rooms.length}>
                 {t('tabs.rooms')}
               </RecordTab>
+              <RecordTab value="devices">{t('tabs.devices')}</RecordTab>
               <RecordTab value="plan">{t('tabs.plan')}</RecordTab>
               <RecordTab value="overview">
                 {t('common:tabs.overview')}
@@ -304,6 +341,14 @@ function ViewFloor() {
                   </li>
                 ))}
               </RelatedList>
+            </DetailGrid>
+          </TabsContent>
+
+          <TabsContent value="devices">
+            <DetailGrid>
+              <div className="grid content-start gap-3">
+                <FloorDeviceList floorId={floorId} />
+              </div>
             </DetailGrid>
           </TabsContent>
 

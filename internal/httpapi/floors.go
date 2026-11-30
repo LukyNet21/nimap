@@ -239,11 +239,22 @@ func RegisterFloors(api huma.API, q *gen.Queries) {
 		Method:        http.MethodDelete,
 		Path:          "/api/floors/{id}",
 		Summary:       "Deletes the floor with the provided id",
-		Description:   "Refused while the floor has any room or floor plan version.",
+		Description:   "Refused while the floor has any room, floor plan version or placed device.",
 		Tags:          []string{"floors"},
 		DefaultStatus: http.StatusNoContent,
 		Metadata:      map[string]any{requirePermissionMetaKey: auth.WriteRecords},
 	}, func(ctx context.Context, in *DeleteFloorInput) (*struct{}, error) {
+		devices, err := q.CountCurrentPlacementsOnFloor(ctx, in.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("floor deletion failed")
+		}
+		if devices > 0 {
+			return nil, huma.Error409Conflict(fmt.Sprintf(
+				"floor still has %s; move them or remove them from the map first",
+				text.Plural(devices, "device", "devices"),
+			))
+		}
+
 		affected, err := q.DeleteFloor(ctx, in.ID)
 		if err != nil {
 			var pgErr *pgconn.PgError

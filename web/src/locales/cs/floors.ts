@@ -7,6 +7,7 @@ export default {
     rooms: 'Místnosti',
   },
   tabs: {
+    devices: 'Zařízení',
     plan: 'Půdorys',
     rooms: 'Místnosti',
   },

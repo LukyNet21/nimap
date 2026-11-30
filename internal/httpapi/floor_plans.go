@@ -441,6 +441,19 @@ func RegisterFloorPlans(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store 
 			if err != nil {
 				return nil, huma.Error500InternalServerError("floor plan georeference failed")
 			}
+
+			_, err = qtx.MoveDevicesOnFloor(ctx, gen.MoveDevicesOnFloorParams{
+				FloorID: current.FloorID,
+				A:       a,
+				B:       b,
+				D:       d,
+				E:       e,
+				XOffset: xOffset,
+				YOffset: yOffset,
+			})
+			if err != nil {
+				return nil, huma.Error500InternalServerError("floor plan georeference failed")
+			}
 		}
 
 		_, err = qtx.UpdateFloorPlanGeoreference(ctx, gen.UpdateFloorPlanGeoreferenceParams{

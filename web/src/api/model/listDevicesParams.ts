@@ -4,6 +4,7 @@
  * nimap API
  * OpenAPI spec version: dev
  */
+import type { ListDevicesPlacement } from './listDevicesPlacement.ts';
 import type { ListDevicesStatusItem } from './listDevicesStatusItem.ts';
 
 export type ListDevicesParams = {
@@ -23,4 +24,20 @@ deviceModelId?: string;
  * Only return devices whose model this manufacturer makes.
  */
 manufacturerId?: string;
+/**
+ * Only return devices placed on this floor.
+ */
+floorId?: string;
+/**
+ * Only return devices placed in this room.
+ */
+roomId?: string;
+/**
+ * Only return devices placed in this building.
+ */
+buildingId?: string;
+/**
+ * Only return devices that are placed somewhere, or only those that are not.
+ */
+placement?: ListDevicesPlacement;
 };

@@ -5,6 +5,7 @@
  * OpenAPI spec version: dev
  */
 import type { DeviceModelRef } from './deviceModelRef.ts';
+import type { DevicePlacementResponse } from './devicePlacementResponse.ts';
 import type { DeviceResponseStatus } from './deviceResponseStatus.ts';
 import type { DeviceTypeResponse } from './deviceTypeResponse.ts';
 import type { ManufacturerRef } from './manufacturerRef.ts';
@@ -29,6 +30,8 @@ export interface DeviceResponse {
   notes?: string;
   /** What is actually written on the device */
   physicalLabel?: string;
+  /** Where the device is now; a device that is not placed anywhere has none */
+  placement?: DevicePlacementResponse;
   serialNumber?: string;
   status: DeviceResponseStatus;
   updatedAt: string;

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/netip"
@@ -49,8 +50,23 @@ type DeviceResponse struct {
 	Hostname        *string                  `json:"hostname,omitempty"`
 	Notes           *string                  `json:"notes,omitempty"`
 	Status          apitypes.LifecycleStatus `json:"status"`
+	Placement       *DevicePlacementResponse `json:"placement,omitempty" doc:"Where the device is now; a device that is not placed anywhere has none"`
 	CreatedAt       time.Time                `json:"createdAt"`
 	UpdatedAt       time.Time                `json:"updatedAt"`
+}
+
+type RoomRef struct {
+	ID     uuid.UUID `json:"id"`
+	Name   string    `json:"name"`
+	Number *string   `json:"number,omitempty"`
+}
+
+type DevicePlacementResponse struct {
+	Floor    FloorRef        `json:"floor"`
+	Building BuildingRef     `json:"building"`
+	Room     *RoomRef        `json:"room,omitempty" doc:"The room the device is in; a device can be on a floor without being in a room"`
+	Position *apitypes.Point `json:"position,omitempty" doc:"Where on the floor, in [longitude, latitude]; a device can be in a room without an exact position"`
+	PlacedAt time.Time       `json:"placedAt" doc:"When the device was put on this floor or in this room"`
 }
 
 type GetDeviceInput struct {
@@ -62,6 +78,10 @@ type ListDevicesInput struct {
 	DeviceTypeID   uuid.UUID                  `query:"deviceTypeId" doc:"Only return devices of this type, whether it comes from their model or not."`
 	DeviceModelID  uuid.UUID                  `query:"deviceModelId" doc:"Only return devices of this model."`
 	ManufacturerID uuid.UUID                  `query:"manufacturerId" doc:"Only return devices whose model this manufacturer makes."`
+	FloorID        uuid.UUID                  `query:"floorId" doc:"Only return devices placed on this floor."`
+	RoomID         uuid.UUID                  `query:"roomId" doc:"Only return devices placed in this room."`
+	BuildingID     uuid.UUID                  `query:"buildingId" doc:"Only return devices placed in this building."`
+	Placement      string                     `query:"placement" enum:"placed,unplaced" doc:"Only return devices that are placed somewhere, or only those that are not."`
 }
 
 type CreateDeviceRequest struct {
@@ -146,7 +166,7 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		OperationID: "list-devices",
 		Method:      http.MethodGet,
 		Path:        "/api/devices",
-		Summary:     "Returns all devices, optionally narrowed to a type, model or manufacturer",
+		Summary:     "Returns all devices, optionally narrowed to a type, model, manufacturer or place",
 		Tags:        []string{"devices"},
 		Metadata:    map[string]any{requirePermissionMetaKey: auth.ReadRecords},
 	}, func(ctx context.Context, in *ListDevicesInput) (*ListDevicesOutput, error) {
@@ -155,11 +175,21 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			statuses = apitypes.ActiveLifecycleStatuses
 		}
 
+		var placed *bool
+		if in.Placement != "" {
+			value := in.Placement == "placed"
+			placed = &value
+		}
+
 		rows, err := q.ListDevices(ctx, gen.ListDevicesParams{
 			Statuses:       apitypes.LifecycleStatusStrings(statuses),
 			DeviceTypeID:   utils.UUIDFilter(in.DeviceTypeID),
 			DeviceModelID:  utils.UUIDFilter(in.DeviceModelID),
 			ManufacturerID: utils.UUIDFilter(in.ManufacturerID),
+			FloorID:        utils.UUIDFilter(in.FloorID),
+			RoomID:         utils.UUIDFilter(in.RoomID),
+			BuildingID:     utils.UUIDFilter(in.BuildingID),
+			Placed:         placed,
 		})
 		if err != nil {
 			return nil, huma.Error500InternalServerError("device list failed")
@@ -167,7 +197,11 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 
 		result := make([]DeviceResponse, 0, len(rows))
 		for _, row := range rows {
-			result = append(result, deviceResponse(gen.GetDeviceRow(row)))
+			device, err := deviceResponse(gen.GetDeviceRow(row))
+			if err != nil {
+				return nil, huma.Error500InternalServerError("device list failed")
+			}
+			result = append(result, device)
 		}
 
 		return &ListDevicesOutput{Body: result}, nil
@@ -504,10 +538,10 @@ func getDeviceResponse(ctx context.Context, q *gen.Queries, id uuid.UUID) (Devic
 		return DeviceResponse{}, err
 	}
 
-	return deviceResponse(row), nil
+	return deviceResponse(row)
 }
 
-func deviceResponse(row gen.GetDeviceRow) DeviceResponse {
+func deviceResponse(row gen.GetDeviceRow) (DeviceResponse, error) {
 	d := row.Device
 
 	var model *DeviceModelRef
@@ -535,6 +569,37 @@ func deviceResponse(row gen.GetDeviceRow) DeviceResponse {
 		managementIP = &value
 	}
 
+	var placement *DevicePlacementResponse
+	if row.PlacementFloorID != nil {
+		placement = &DevicePlacementResponse{
+			Floor: FloorRef{
+				ID:     *row.PlacementFloorID,
+				Name:   *row.PlacementFloorName,
+				Number: *row.PlacementFloorNumber,
+			},
+			Building: BuildingRef{
+				ID:   *row.PlacementBuildingID,
+				Name: *row.PlacementBuildingName,
+			},
+			PlacedAt: *row.PlacementPlacedAt,
+		}
+
+		if row.PlacementRoomID != nil {
+			placement.Room = &RoomRef{
+				ID:     *row.PlacementRoomID,
+				Name:   *row.PlacementRoomName,
+				Number: row.PlacementRoomNumber,
+			}
+		}
+
+		if row.PlacementPosition != "" {
+			placement.Position = &apitypes.Point{}
+			if err := json.Unmarshal([]byte(row.PlacementPosition), placement.Position); err != nil {
+				return DeviceResponse{}, err
+			}
+		}
+	}
+
 	return DeviceResponse{
 		ID:              d.ID,
 		Code:            d.Code,
@@ -549,7 +614,8 @@ func deviceResponse(row gen.GetDeviceRow) DeviceResponse {
 		Hostname:        d.Hostname,
 		Notes:           d.Notes,
 		Status:          apitypes.LifecycleStatus(d.Status),
+		Placement:       placement,
 		CreatedAt:       d.CreatedAt,
 		UpdatedAt:       d.UpdatedAt,
-	}
+	}, nil
 }

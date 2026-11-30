@@ -342,6 +342,7 @@ export const getDeleteRoomUrl = (id: string,) => {
 }
 
 /**
+ * Refused while a device is placed in the room.
  * @summary Deletes the room with the provided id
  */
 export const deleteRoom = async (id: string, options?: RequestInit): Promise<deleteRoomResponse> => {

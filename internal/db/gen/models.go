@@ -816,6 +816,16 @@ type DeviceModel struct {
 	DisplayName    *string
 }
 
+type DevicePlacement struct {
+	ID        uuid.UUID
+	DeviceID  uuid.UUID
+	FloorID   uuid.UUID
+	RoomID    *uuid.UUID
+	Position  interface{}
+	PlacedAt  time.Time
+	RemovedAt *time.Time
+}
+
 type DeviceType struct {
 	ID         uuid.UUID
 	Code       string

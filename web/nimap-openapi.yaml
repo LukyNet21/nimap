@@ -757,6 +757,55 @@ components:
         - createdAt
         - updatedAt
       type: object
+    DevicePlacementHistoryResponse:
+      additionalProperties: false
+      properties:
+        building:
+          $ref: "#/components/schemas/BuildingRef"
+        floor:
+          $ref: "#/components/schemas/FloorRef"
+        id:
+          type: string
+        placedAt:
+          format: date-time
+          type: string
+        position:
+          $ref: "#/components/schemas/Point"
+          description: The last position the device had while placed here
+        removedAt:
+          description: When the device left; missing for where it is now
+          format: date-time
+          type: string
+        room:
+          $ref: "#/components/schemas/RoomRef"
+      required:
+        - id
+        - floor
+        - building
+        - placedAt
+      type: object
+    DevicePlacementResponse:
+      additionalProperties: false
+      properties:
+        building:
+          $ref: "#/components/schemas/BuildingRef"
+        floor:
+          $ref: "#/components/schemas/FloorRef"
+        placedAt:
+          description: When the device was put on this floor or in this room
+          format: date-time
+          type: string
+        position:
+          $ref: "#/components/schemas/Point"
+          description: Where on the floor, in [longitude, latitude]; a device can be in a room without an exact position
+        room:
+          $ref: "#/components/schemas/RoomRef"
+          description: The room the device is in; a device can be on a floor without being in a room
+      required:
+        - floor
+        - building
+        - placedAt
+      type: object
     DeviceResponse:
       additionalProperties: false
       properties:
@@ -797,6 +846,9 @@ components:
         physicalLabel:
           description: What is actually written on the device
           type: string
+        placement:
+          $ref: "#/components/schemas/DevicePlacementResponse"
+          description: Where the device is now; a device that is not placed anywhere has none
         serialNumber:
           type: string
         status:
@@ -1456,6 +1508,19 @@ components:
       required:
         - newPassword
       type: object
+    RoomRef:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        number:
+          type: string
+      required:
+        - id
+        - name
+      type: object
     RoomResponse:
       additionalProperties: false
       properties:
@@ -1550,6 +1615,30 @@ components:
         - name
         - icon
         - sortOrder
+      type: object
+    SetDevicePlacementRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/SetDevicePlacementRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        autoRoom:
+          description: Put the device in whichever room of the floor covers the position, instead of giving roomId
+          type: boolean
+        floorId:
+          type: string
+        position:
+          $ref: "#/components/schemas/Point"
+          description: Where on the floor, in [longitude, latitude]; leave it out when only the room is known
+        roomId:
+          description: A room on the same floor; leave it out for a device on the floor but in no room
+          type: string
+      required:
+        - floorId
       type: object
     SuggestLocationRequest:
       additionalProperties: false
@@ -3317,6 +3406,37 @@ paths:
           schema:
             description: Only return devices whose model this manufacturer makes.
             type: string
+        - description: Only return devices placed on this floor.
+          explode: false
+          in: query
+          name: floorId
+          schema:
+            description: Only return devices placed on this floor.
+            type: string
+        - description: Only return devices placed in this room.
+          explode: false
+          in: query
+          name: roomId
+          schema:
+            description: Only return devices placed in this room.
+            type: string
+        - description: Only return devices placed in this building.
+          explode: false
+          in: query
+          name: buildingId
+          schema:
+            description: Only return devices placed in this building.
+            type: string
+        - description: Only return devices that are placed somewhere, or only those that are not.
+          explode: false
+          in: query
+          name: placement
+          schema:
+            description: Only return devices that are placed somewhere, or only those that are not.
+            enum:
+              - placed
+              - unplaced
+            type: string
       responses:
         "200":
           content:
@@ -3335,7 +3455,7 @@ paths:
       security:
         - session: []
         - apiKey: []
-      summary: Returns all devices, optionally narrowed to a type, model or manufacturer
+      summary: Returns all devices, optionally narrowed to a type, model, manufacturer or place
       tags:
         - devices
     post:
@@ -3451,6 +3571,96 @@ paths:
       summary: Updates the device with the provided id
       tags:
         - devices
+  /api/devices/{id}/placement:
+    delete:
+      description: Ends the current placement only. The device, its data and its placement history stay.
+      operationId: remove-device-placement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Removes the device from the map
+      tags:
+        - devices
+    put:
+      description: Moving the position within the same floor and room changes the current placement. A different floor or room ends it and starts a new one, so the move stays in the device's history.
+      operationId: set-device-placement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetDevicePlacementRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Places the device on a floor, optionally in a room and at a position
+      tags:
+        - devices
+  /api/devices/{id}/placements:
+    get:
+      description: Each entry is a stay on one floor and in one room. Moving the position within them changes the entry rather than adding one.
+      operationId: list-device-placements
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/DevicePlacementHistoryResponse"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns where the device has been, newest first
+      tags:
+        - devices
   /api/devices/{id}/status:
     patch:
       operationId: update-device-status
@@ -3560,7 +3770,7 @@ paths:
         - floors
   /api/floors/{id}:
     delete:
-      description: Refused while the floor has any room or floor plan version.
+      description: Refused while the floor has any room, floor plan version or placed device.
       operationId: delete-floor
       parameters:
         - in: path
@@ -4318,6 +4528,7 @@ paths:
         - rooms
   /api/rooms/{id}:
     delete:
+      description: Refused while a device is placed in the room.
       operationId: delete-room
       parameters:
         - in: path

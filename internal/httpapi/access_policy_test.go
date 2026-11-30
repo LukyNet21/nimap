@@ -109,6 +109,11 @@ var wantPolicy = map[string]policy{
 	"update-device-status": {permission: auth.WriteRecords},
 	"delete-device":        {permission: auth.WriteRecords},
 
+	// device placements
+	"list-device-placements":  {permission: auth.ReadRecords},
+	"set-device-placement":    {permission: auth.WriteRecords},
+	"remove-device-placement": {permission: auth.WriteRecords},
+
 	// manufacturers
 	"get-manufacturer":    {permission: auth.ReadRecords},
 	"list-manufacturers":  {permission: auth.ReadRecords},

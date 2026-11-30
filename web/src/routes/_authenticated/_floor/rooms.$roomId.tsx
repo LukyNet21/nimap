@@ -34,6 +34,8 @@ import {
 } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { TabsContent } from '#/components/ui/tabs'
+import { useListDevices } from '#/api/devices/devices'
+import { RoomDeviceList } from '#/components/floor/device-lists'
 import { toast } from '#/components/ui/toast'
 import { useCan } from '#/lib/auth'
 import { useLifecycleStatusLabels } from '#/lib/lifecycle'
@@ -47,7 +49,7 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as zod from 'zod'
 
-const TABS = ['overview', 'files'] as const
+const TABS = ['overview', 'devices', 'files'] as const
 type Tab = (typeof TABS)[number]
 
 export const Route = createFileRoute('/_authenticated/_floor/rooms/$roomId')({
@@ -58,7 +60,7 @@ export const Route = createFileRoute('/_authenticated/_floor/rooms/$roomId')({
 })
 
 function ViewRoom() {
-  const { t } = useTranslation(['rooms', 'common'])
+  const { t } = useTranslation(['rooms', 'common', 'devices'])
   const lifecycleStatusLabels = useLifecycleStatusLabels()
   const roomTypeLabel = useRoomTypeLabel()
   const { roomId } = Route.useParams()
@@ -70,6 +72,7 @@ function ViewRoom() {
   const { fitBounds } = useWorldMap()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const { tab = 'overview' } = Route.useSearch()
+  const { data: devicesData } = useListDevices({ roomId })
   const navigate = Route.useNavigate()
 
   const room = data?.status === 200 ? data.data : undefined
@@ -249,6 +252,16 @@ function ViewRoom() {
               <RecordTab value="overview">
                 {t('common:tabs.overview')}
               </RecordTab>
+              <RecordTab
+                value="devices"
+                count={
+                  devicesData?.status === 200
+                    ? devicesData.data.length
+                    : undefined
+                }
+              >
+                {t('devices:list.title')}
+              </RecordTab>
               <RecordTab value="files" count={assets?.length}>
                 {t('common:tabs.files')}
               </RecordTab>
@@ -319,6 +332,12 @@ function ViewRoom() {
                 createdAt={room.createdAt}
                 updatedAt={room.updatedAt}
               />
+            </DetailGrid>
+          </TabsContent>
+
+          <TabsContent value="devices">
+            <DetailGrid>
+              <RoomDeviceList room={room} />
             </DetailGrid>
           </TabsContent>
 

@@ -25,9 +25,11 @@ import type {
 
 import type {
   CreateDeviceRequest,
+  DevicePlacementHistoryResponse,
   DeviceResponse,
   ErrorModel,
   ListDevicesParams,
+  SetDevicePlacementRequest,
   UpdateDeviceRequest,
   UpdateDeviceStatusRequest
 } from '../model';
@@ -120,7 +122,7 @@ export const getListDevicesUrl = (params?: ListDevicesParams,) => {
 }
 
 /**
- * @summary Returns all devices, optionally narrowed to a type, model or manufacturer
+ * @summary Returns all devices, optionally narrowed to a type, model, manufacturer or place
  */
 export const listDevices = async (params?: ListDevicesParams, options?: RequestInit): Promise<listDevicesResponse> => {
 
@@ -198,7 +200,7 @@ export function useListDevices<TData = Awaited<ReturnType<typeof listDevices>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Returns all devices, optionally narrowed to a type, model or manufacturer
+ * @summary Returns all devices, optionally narrowed to a type, model, manufacturer or place
  */
 
 export function useListDevices<TData = Awaited<ReturnType<typeof listDevices>>, TError = ErrorModel>(
@@ -635,7 +637,329 @@ export const useUpdateDevice = <TError = ErrorModel,
       > => {
       return useMutation(getUpdateDeviceMutationOptions(options), queryClient);
     }
-    export type updateDeviceStatusResponse200 = {
+    export type removeDevicePlacementResponse204 = {
+  data: void
+  status: 204
+}
+
+export type removeDevicePlacementResponseDefault = {
+  data: ErrorModel
+  status: Exclude<HTTPStatusCodes, 204>
+}
+
+export type removeDevicePlacementResponseSuccess = (removeDevicePlacementResponse204) & {
+  headers: Headers;
+};
+export type removeDevicePlacementResponseError = (removeDevicePlacementResponseDefault) & {
+  headers: Headers;
+};
+
+export type removeDevicePlacementResponse = (removeDevicePlacementResponseSuccess | removeDevicePlacementResponseError)
+
+export const getRemoveDevicePlacementUrl = (id: string,) => {
+
+
+
+
+  return `/api/devices/${id}/placement`
+}
+
+/**
+ * Ends the current placement only. The device, its data and its placement history stay.
+ * @summary Removes the device from the map
+ */
+export const removeDevicePlacement = async (id: string, options?: RequestInit): Promise<removeDevicePlacementResponse> => {
+
+  const res = await fetch(getRemoveDevicePlacementUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: removeDevicePlacementResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as removeDevicePlacementResponse
+}
+
+
+
+
+
+export const getRemoveDevicePlacementMutationOptions = <TError = ErrorModel,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeDevicePlacement>>, TError,{id: string}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof removeDevicePlacement>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['removeDevicePlacement'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeDevicePlacement>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  removeDevicePlacement(id,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveDevicePlacementMutationResult = NonNullable<Awaited<ReturnType<typeof removeDevicePlacement>>>
+
+    export type RemoveDevicePlacementMutationError = ErrorModel
+
+    /**
+ * @summary Removes the device from the map
+ */
+export const useRemoveDevicePlacement = <TError = ErrorModel,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeDevicePlacement>>, TError,{id: string}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeDevicePlacement>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getRemoveDevicePlacementMutationOptions(options), queryClient);
+    }
+    export type setDevicePlacementResponse200 = {
+  data: DeviceResponse
+  status: 200
+}
+
+export type setDevicePlacementResponseDefault = {
+  data: ErrorModel
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type setDevicePlacementResponseSuccess = (setDevicePlacementResponse200) & {
+  headers: Headers;
+};
+export type setDevicePlacementResponseError = (setDevicePlacementResponseDefault) & {
+  headers: Headers;
+};
+
+export type setDevicePlacementResponse = (setDevicePlacementResponseSuccess | setDevicePlacementResponseError)
+
+export const getSetDevicePlacementUrl = (id: string,) => {
+
+
+
+
+  return `/api/devices/${id}/placement`
+}
+
+/**
+ * Moving the position within the same floor and room changes the current placement. A different floor or room ends it and starts a new one, so the move stays in the device's history.
+ * @summary Places the device on a floor, optionally in a room and at a position
+ */
+export const setDevicePlacement = async (id: string,
+    setDevicePlacementRequest: NonReadonly<SetDevicePlacementRequest>, options?: RequestInit): Promise<setDevicePlacementResponse> => {
+
+  const res = await fetch(getSetDevicePlacementUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(setDevicePlacementRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setDevicePlacementResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as setDevicePlacementResponse
+}
+
+
+
+
+
+export const getSetDevicePlacementMutationOptions = <TError = ErrorModel,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setDevicePlacement>>, TError,{id: string;data: NonReadonly<SetDevicePlacementRequest>}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof setDevicePlacement>>, TError,{id: string;data: NonReadonly<SetDevicePlacementRequest>}, TContext> => {
+
+const mutationKey = ['setDevicePlacement'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setDevicePlacement>>, {id: string;data: NonReadonly<SetDevicePlacementRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setDevicePlacement(id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetDevicePlacementMutationResult = NonNullable<Awaited<ReturnType<typeof setDevicePlacement>>>
+    export type SetDevicePlacementMutationBody = NonReadonly<SetDevicePlacementRequest>
+    export type SetDevicePlacementMutationError = ErrorModel
+
+    /**
+ * @summary Places the device on a floor, optionally in a room and at a position
+ */
+export const useSetDevicePlacement = <TError = ErrorModel,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setDevicePlacement>>, TError,{id: string;data: NonReadonly<SetDevicePlacementRequest>}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setDevicePlacement>>,
+        TError,
+        {id: string;data: NonReadonly<SetDevicePlacementRequest>},
+        TContext
+      > => {
+      return useMutation(getSetDevicePlacementMutationOptions(options), queryClient);
+    }
+    export type listDevicePlacementsResponse200 = {
+  data: DevicePlacementHistoryResponse[]
+  status: 200
+}
+
+export type listDevicePlacementsResponseDefault = {
+  data: ErrorModel
+  status: Exclude<HTTPStatusCodes, 200>
+}
+
+export type listDevicePlacementsResponseSuccess = (listDevicePlacementsResponse200) & {
+  headers: Headers;
+};
+export type listDevicePlacementsResponseError = (listDevicePlacementsResponseDefault) & {
+  headers: Headers;
+};
+
+export type listDevicePlacementsResponse = (listDevicePlacementsResponseSuccess | listDevicePlacementsResponseError)
+
+export const getListDevicePlacementsUrl = (id: string,) => {
+
+
+
+
+  return `/api/devices/${id}/placements`
+}
+
+/**
+ * Each entry is a stay on one floor and in one room. Moving the position within them changes the entry rather than adding one.
+ * @summary Returns where the device has been, newest first
+ */
+export const listDevicePlacements = async (id: string, options?: RequestInit): Promise<listDevicePlacementsResponse> => {
+
+  const res = await fetch(getListDevicePlacementsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDevicePlacementsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listDevicePlacementsResponse
+}
+
+
+
+
+
+export const getListDevicePlacementsQueryKey = (id: string,) => {
+    return [
+    `/api/devices/${id}/placements`
+    ] as const;
+    }
+
+
+export const getListDevicePlacementsQueryOptions = <TData = Awaited<ReturnType<typeof listDevicePlacements>>, TError = ErrorModel>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDevicePlacements>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDevicePlacementsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDevicePlacements>>> = ({ signal }) => listDevicePlacements(id, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDevicePlacements>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDevicePlacementsQueryResult = NonNullable<Awaited<ReturnType<typeof listDevicePlacements>>>
+export type ListDevicePlacementsQueryError = ErrorModel
+
+
+export function useListDevicePlacements<TData = Awaited<ReturnType<typeof listDevicePlacements>>, TError = ErrorModel>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDevicePlacements>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDevicePlacements>>,
+          TError,
+          Awaited<ReturnType<typeof listDevicePlacements>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDevicePlacements<TData = Awaited<ReturnType<typeof listDevicePlacements>>, TError = ErrorModel>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDevicePlacements>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDevicePlacements>>,
+          TError,
+          Awaited<ReturnType<typeof listDevicePlacements>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDevicePlacements<TData = Awaited<ReturnType<typeof listDevicePlacements>>, TError = ErrorModel>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDevicePlacements>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Returns where the device has been, newest first
+ */
+
+export function useListDevicePlacements<TData = Awaited<ReturnType<typeof listDevicePlacements>>, TError = ErrorModel>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDevicePlacements>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDevicePlacementsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type updateDeviceStatusResponse200 = {
   data: DeviceResponse
   status: 200
 }

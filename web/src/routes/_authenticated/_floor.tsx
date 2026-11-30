@@ -1,5 +1,6 @@
 import { AppSidebarNav, MapPanel } from '#/components/app-sidebar'
 import { FloorMap } from '#/components/floor/floor-map'
+import { DevicePlacementProvider } from '#/components/floor/device-placement'
 import { FloorViewProvider } from '#/components/floor/floor-view'
 import { Button } from '#/components/ui/button'
 import { SidebarInset } from '#/components/ui/sidebar'
@@ -27,26 +28,28 @@ function RouteComponent() {
     <MapProvider>
       <PlanEditorProvider>
         <FloorViewProvider>
-          <AppSidebarNav />
+          <DevicePlacementProvider>
+            <AppSidebarNav />
 
-          <SidebarInset>
-            <FloorMap />
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={panelOpen ? t('panel.collapse') : t('panel.expand')}
-              onClick={() => setPanelOpen((open) => !open)}
-              className={cn(
-                'absolute top-2.5 right-12 z-30 bg-background shadow-sm',
-                panelOpen && 'max-md:hidden',
-              )}
-            >
-              {panelOpen ? <PanelRightOpen /> : <PanelRightClose />}
-            </Button>
-          </SidebarInset>
-          <MapPanel open={panelOpen} onClose={() => setPanelOpen(false)}>
-            <Outlet />
-          </MapPanel>
+            <SidebarInset>
+              <FloorMap />
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={panelOpen ? t('panel.collapse') : t('panel.expand')}
+                onClick={() => setPanelOpen((open) => !open)}
+                className={cn(
+                  'absolute top-2.5 right-12 z-30 bg-background shadow-sm dark:bg-background',
+                  panelOpen && 'max-md:hidden',
+                )}
+              >
+                {panelOpen ? <PanelRightOpen /> : <PanelRightClose />}
+              </Button>
+            </SidebarInset>
+            <MapPanel open={panelOpen} onClose={() => setPanelOpen(false)}>
+              <Outlet />
+            </MapPanel>
+          </DevicePlacementProvider>
         </FloorViewProvider>
       </PlanEditorProvider>
     </MapProvider>

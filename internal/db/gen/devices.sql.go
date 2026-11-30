@@ -8,6 +8,7 @@ package gen
 import (
 	"context"
 	"net/netip"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -132,23 +133,47 @@ SELECT
   dm.variant AS model_variant,
   dm.part_number AS model_part_number,
   m.id AS manufacturer_id,
-  m.name AS manufacturer_name
+  m.name AS manufacturer_name,
+  p.floor_id AS placement_floor_id,
+  f.name AS placement_floor_name,
+  f.number AS placement_floor_number,
+  f.building_id AS placement_building_id,
+  b.name AS placement_building_name,
+  p.room_id AS placement_room_id,
+  r.name AS placement_room_name,
+  r.number AS placement_room_number,
+  COALESCE(ST_AsGeoJSON(p.position)::text, '')::text AS placement_position,
+  p.placed_at AS placement_placed_at
 FROM devices d
 LEFT JOIN device_models dm ON dm.id = d.device_model_id
 LEFT JOIN manufacturers m ON m.id = dm.manufacturer_id
 JOIN device_types dt ON dt.id = coalesce(dm.device_type_id, d.device_type_id)
+LEFT JOIN device_placements p ON p.device_id = d.id AND p.removed_at IS NULL
+LEFT JOIN floors f ON f.id = p.floor_id
+LEFT JOIN buildings b ON b.id = f.building_id
+LEFT JOIN rooms r ON r.id = p.room_id
 WHERE d.id = $1
 `
 
 type GetDeviceRow struct {
-	Device           Device
-	DeviceType       DeviceType
-	ModelName        *string
-	ModelDisplayName *string
-	ModelVariant     *string
-	ModelPartNumber  *string
-	ManufacturerID   *uuid.UUID
-	ManufacturerName *string
+	Device                Device
+	DeviceType            DeviceType
+	ModelName             *string
+	ModelDisplayName      *string
+	ModelVariant          *string
+	ModelPartNumber       *string
+	ManufacturerID        *uuid.UUID
+	ManufacturerName      *string
+	PlacementFloorID      *uuid.UUID
+	PlacementFloorName    *string
+	PlacementFloorNumber  *int16
+	PlacementBuildingID   *uuid.UUID
+	PlacementBuildingName *string
+	PlacementRoomID       *uuid.UUID
+	PlacementRoomName     *string
+	PlacementRoomNumber   *string
+	PlacementPosition     string
+	PlacementPlacedAt     *time.Time
 }
 
 func (q *Queries) GetDevice(ctx context.Context, id uuid.UUID) (GetDeviceRow, error) {
@@ -185,6 +210,16 @@ func (q *Queries) GetDevice(ctx context.Context, id uuid.UUID) (GetDeviceRow, er
 		&i.ModelPartNumber,
 		&i.ManufacturerID,
 		&i.ManufacturerName,
+		&i.PlacementFloorID,
+		&i.PlacementFloorName,
+		&i.PlacementFloorNumber,
+		&i.PlacementBuildingID,
+		&i.PlacementBuildingName,
+		&i.PlacementRoomID,
+		&i.PlacementRoomName,
+		&i.PlacementRoomNumber,
+		&i.PlacementPosition,
+		&i.PlacementPlacedAt,
 	)
 	return i, err
 }
@@ -198,11 +233,25 @@ SELECT
   dm.variant AS model_variant,
   dm.part_number AS model_part_number,
   m.id AS manufacturer_id,
-  m.name AS manufacturer_name
+  m.name AS manufacturer_name,
+  p.floor_id AS placement_floor_id,
+  f.name AS placement_floor_name,
+  f.number AS placement_floor_number,
+  f.building_id AS placement_building_id,
+  b.name AS placement_building_name,
+  p.room_id AS placement_room_id,
+  r.name AS placement_room_name,
+  r.number AS placement_room_number,
+  COALESCE(ST_AsGeoJSON(p.position)::text, '')::text AS placement_position,
+  p.placed_at AS placement_placed_at
 FROM devices d
 LEFT JOIN device_models dm ON dm.id = d.device_model_id
 LEFT JOIN manufacturers m ON m.id = dm.manufacturer_id
 JOIN device_types dt ON dt.id = coalesce(dm.device_type_id, d.device_type_id)
+LEFT JOIN device_placements p ON p.device_id = d.id AND p.removed_at IS NULL
+LEFT JOIN floors f ON f.id = p.floor_id
+LEFT JOIN buildings b ON b.id = f.building_id
+LEFT JOIN rooms r ON r.id = p.room_id
 WHERE d.status::text = ANY($1::text[])
   AND (
     $2::uuid IS NULL
@@ -216,6 +265,22 @@ WHERE d.status::text = ANY($1::text[])
     $4::uuid IS NULL
     OR m.id = $4::uuid
   )
+  AND (
+    $5::uuid IS NULL
+    OR p.floor_id = $5::uuid
+  )
+  AND (
+    $6::uuid IS NULL
+    OR p.room_id = $6::uuid
+  )
+  AND (
+    $7::uuid IS NULL
+    OR f.building_id = $7::uuid
+  )
+  AND (
+    $8::bool IS NULL
+    OR (p.id IS NOT NULL) = $8::bool
+  )
 ORDER BY lower(d.code)
 `
 
@@ -224,17 +289,31 @@ type ListDevicesParams struct {
 	DeviceTypeID   *uuid.UUID
 	DeviceModelID  *uuid.UUID
 	ManufacturerID *uuid.UUID
+	FloorID        *uuid.UUID
+	RoomID         *uuid.UUID
+	BuildingID     *uuid.UUID
+	Placed         *bool
 }
 
 type ListDevicesRow struct {
-	Device           Device
-	DeviceType       DeviceType
-	ModelName        *string
-	ModelDisplayName *string
-	ModelVariant     *string
-	ModelPartNumber  *string
-	ManufacturerID   *uuid.UUID
-	ManufacturerName *string
+	Device                Device
+	DeviceType            DeviceType
+	ModelName             *string
+	ModelDisplayName      *string
+	ModelVariant          *string
+	ModelPartNumber       *string
+	ManufacturerID        *uuid.UUID
+	ManufacturerName      *string
+	PlacementFloorID      *uuid.UUID
+	PlacementFloorName    *string
+	PlacementFloorNumber  *int16
+	PlacementBuildingID   *uuid.UUID
+	PlacementBuildingName *string
+	PlacementRoomID       *uuid.UUID
+	PlacementRoomName     *string
+	PlacementRoomNumber   *string
+	PlacementPosition     string
+	PlacementPlacedAt     *time.Time
 }
 
 func (q *Queries) ListDevices(ctx context.Context, arg ListDevicesParams) ([]ListDevicesRow, error) {
@@ -243,6 +322,10 @@ func (q *Queries) ListDevices(ctx context.Context, arg ListDevicesParams) ([]Lis
 		arg.DeviceTypeID,
 		arg.DeviceModelID,
 		arg.ManufacturerID,
+		arg.FloorID,
+		arg.RoomID,
+		arg.BuildingID,
+		arg.Placed,
 	)
 	if err != nil {
 		return nil, err
@@ -282,6 +365,16 @@ func (q *Queries) ListDevices(ctx context.Context, arg ListDevicesParams) ([]Lis
 			&i.ModelPartNumber,
 			&i.ManufacturerID,
 			&i.ManufacturerName,
+			&i.PlacementFloorID,
+			&i.PlacementFloorName,
+			&i.PlacementFloorNumber,
+			&i.PlacementBuildingID,
+			&i.PlacementBuildingName,
+			&i.PlacementRoomID,
+			&i.PlacementRoomName,
+			&i.PlacementRoomNumber,
+			&i.PlacementPosition,
+			&i.PlacementPlacedAt,
 		); err != nil {
 			return nil, err
 		}

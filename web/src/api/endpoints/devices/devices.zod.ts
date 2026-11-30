@@ -8,14 +8,23 @@ import * as zod from 'zod';
 
 
 /**
- * @summary Returns all devices, optionally narrowed to a type, model or manufacturer
+ * @summary Returns all devices, optionally narrowed to a type, model, manufacturer or place
  */
 export const ListDevicesQueryParams = zod.object({
   "status": zod.array(zod.enum(['planned', 'active', 'decommissioned', 'archived'])).optional().describe('Lifecycle statuses to include. Defaults to planned and active.'),
   "deviceTypeId": zod.string().optional().describe('Only return devices of this type, whether it comes from their model or not.'),
   "deviceModelId": zod.string().optional().describe('Only return devices of this model.'),
-  "manufacturerId": zod.string().optional().describe('Only return devices whose model this manufacturer makes.')
+  "manufacturerId": zod.string().optional().describe('Only return devices whose model this manufacturer makes.'),
+  "floorId": zod.string().optional().describe('Only return devices placed on this floor.'),
+  "roomId": zod.string().optional().describe('Only return devices placed in this room.'),
+  "buildingId": zod.string().optional().describe('Only return devices placed in this building.'),
+  "placement": zod.enum(['placed', 'unplaced']).optional().describe('Only return devices that are placed somewhere, or only those that are not.')
 })
+
+export const listDevicesResponsePlacementPositionCoordinatesMin = 2;
+export const listDevicesResponsePlacementPositionCoordinatesMax = 3;
+
+
 
 export const ListDevicesResponseItem = zod.object({
   "$schema": zod.url().optional().describe('A URL to the JSON Schema for this object.'),
@@ -49,6 +58,27 @@ export const ListDevicesResponseItem = zod.object({
   "name": zod.string(),
   "notes": zod.string().optional(),
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
+  "placement": zod.object({
+  "building": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "floor": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.int()
+}),
+  "placedAt": zod.iso.datetime({"offset":true}).describe('When the device was put on this floor or in this room'),
+  "position": zod.object({
+  "coordinates": zod.array(zod.number()).min(listDevicesResponsePlacementPositionCoordinatesMin).max(listDevicesResponsePlacementPositionCoordinatesMax).describe('A [longitude, latitude] position, optionally with elevation'),
+  "type": zod.enum(['Point']).describe('GeoJSON geometry type')
+}).optional().describe('Where on the floor, in [longitude, latitude]; a device can be in a room without an exact position'),
+  "room": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.string().optional()
+}).optional().describe('The room the device is in; a device can be on a floor without being in a room')
+}).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -75,6 +105,11 @@ export const CreateDeviceBody = zod.object({
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived'])
 })
+
+export const createDeviceResponsePlacementPositionCoordinatesMin = 2;
+export const createDeviceResponsePlacementPositionCoordinatesMax = 3;
+
+
 
 export const CreateDeviceResponse = zod.object({
   "$schema": zod.url().optional().describe('A URL to the JSON Schema for this object.'),
@@ -108,6 +143,27 @@ export const CreateDeviceResponse = zod.object({
   "name": zod.string(),
   "notes": zod.string().optional(),
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
+  "placement": zod.object({
+  "building": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "floor": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.int()
+}),
+  "placedAt": zod.iso.datetime({"offset":true}).describe('When the device was put on this floor or in this room'),
+  "position": zod.object({
+  "coordinates": zod.array(zod.number()).min(createDeviceResponsePlacementPositionCoordinatesMin).max(createDeviceResponsePlacementPositionCoordinatesMax).describe('A [longitude, latitude] position, optionally with elevation'),
+  "type": zod.enum(['Point']).describe('GeoJSON geometry type')
+}).optional().describe('Where on the floor, in [longitude, latitude]; a device can be in a room without an exact position'),
+  "room": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.string().optional()
+}).optional().describe('The room the device is in; a device can be on a floor without being in a room')
+}).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -129,6 +185,11 @@ export const DeleteDeviceResponse = zod.void()
 export const GetDeviceParams = zod.object({
   "id": zod.string()
 })
+
+export const getDeviceResponsePlacementPositionCoordinatesMin = 2;
+export const getDeviceResponsePlacementPositionCoordinatesMax = 3;
+
+
 
 export const GetDeviceResponse = zod.object({
   "$schema": zod.url().optional().describe('A URL to the JSON Schema for this object.'),
@@ -162,6 +223,27 @@ export const GetDeviceResponse = zod.object({
   "name": zod.string(),
   "notes": zod.string().optional(),
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
+  "placement": zod.object({
+  "building": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "floor": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.int()
+}),
+  "placedAt": zod.iso.datetime({"offset":true}).describe('When the device was put on this floor or in this room'),
+  "position": zod.object({
+  "coordinates": zod.array(zod.number()).min(getDeviceResponsePlacementPositionCoordinatesMin).max(getDeviceResponsePlacementPositionCoordinatesMax).describe('A [longitude, latitude] position, optionally with elevation'),
+  "type": zod.enum(['Point']).describe('GeoJSON geometry type')
+}).optional().describe('Where on the floor, in [longitude, latitude]; a device can be in a room without an exact position'),
+  "room": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.string().optional()
+}).optional().describe('The room the device is in; a device can be on a floor without being in a room')
+}).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -190,6 +272,11 @@ export const UpdateDeviceBody = zod.object({
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
   "serialNumber": zod.string().optional()
 })
+
+export const updateDeviceResponsePlacementPositionCoordinatesMin = 2;
+export const updateDeviceResponsePlacementPositionCoordinatesMax = 3;
+
+
 
 export const UpdateDeviceResponse = zod.object({
   "$schema": zod.url().optional().describe('A URL to the JSON Schema for this object.'),
@@ -223,10 +310,165 @@ export const UpdateDeviceResponse = zod.object({
   "name": zod.string(),
   "notes": zod.string().optional(),
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
+  "placement": zod.object({
+  "building": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "floor": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.int()
+}),
+  "placedAt": zod.iso.datetime({"offset":true}).describe('When the device was put on this floor or in this room'),
+  "position": zod.object({
+  "coordinates": zod.array(zod.number()).min(updateDeviceResponsePlacementPositionCoordinatesMin).max(updateDeviceResponsePlacementPositionCoordinatesMax).describe('A [longitude, latitude] position, optionally with elevation'),
+  "type": zod.enum(['Point']).describe('GeoJSON geometry type')
+}).optional().describe('Where on the floor, in [longitude, latitude]; a device can be in a room without an exact position'),
+  "room": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.string().optional()
+}).optional().describe('The room the device is in; a device can be on a floor without being in a room')
+}).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
+
+/**
+ * Ends the current placement only. The device, its data and its placement history stay.
+ * @summary Removes the device from the map
+ */
+export const RemoveDevicePlacementParams = zod.object({
+  "id": zod.string()
+})
+
+export const RemoveDevicePlacementResponse = zod.void()
+
+/**
+ * Moving the position within the same floor and room changes the current placement. A different floor or room ends it and starts a new one, so the move stays in the device's history.
+ * @summary Places the device on a floor, optionally in a room and at a position
+ */
+export const SetDevicePlacementParams = zod.object({
+  "id": zod.string()
+})
+
+export const setDevicePlacementBodyPositionCoordinatesMin = 2;
+export const setDevicePlacementBodyPositionCoordinatesMax = 3;
+
+
+
+export const SetDevicePlacementBody = zod.object({
+  "autoRoom": zod.boolean().optional().describe('Put the device in whichever room of the floor covers the position, instead of giving roomId'),
+  "floorId": zod.string(),
+  "position": zod.object({
+  "coordinates": zod.array(zod.number()).min(setDevicePlacementBodyPositionCoordinatesMin).max(setDevicePlacementBodyPositionCoordinatesMax).describe('A [longitude, latitude] position, optionally with elevation'),
+  "type": zod.enum(['Point']).describe('GeoJSON geometry type')
+}).optional().describe('Where on the floor, in [longitude, latitude]; leave it out when only the room is known'),
+  "roomId": zod.string().optional().describe('A room on the same floor; leave it out for a device on the floor but in no room')
+})
+
+export const setDevicePlacementResponsePlacementPositionCoordinatesMin = 2;
+export const setDevicePlacementResponsePlacementPositionCoordinatesMax = 3;
+
+
+
+export const SetDevicePlacementResponse = zod.object({
+  "$schema": zod.url().optional().describe('A URL to the JSON Schema for this object.'),
+  "code": zod.string().describe('Short code such as SW-001, unique regardless of case'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "deviceType": zod.object({
+  "code": zod.string(),
+  "codePrefix": zod.string().describe('Fixed prefix of the codes of devices of this type, such as SW'),
+  "color": zod.string(),
+  "icon": zod.string().describe('A lucide icon name'),
+  "id": zod.string(),
+  "name": zod.string(),
+  "nextCode": zod.string().optional().describe('The code the next device of this type would get, such as SW-004; only in the type list, and a preview: the number is taken when a device is created'),
+  "sortOrder": zod.int()
+}).describe('The model\'s type for a device with a model, the device\'s own otherwise'),
+  "hostname": zod.string().optional(),
+  "id": zod.string(),
+  "inventoryNumber": zod.string().optional(),
+  "managementIp": zod.string().optional().describe('The address the device is managed on, IPv4 or IPv6'),
+  "manufacturer": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}).optional().describe('The model\'s manufacturer; a device without a model has none'),
+  "model": zod.object({
+  "displayName": zod.string().optional(),
+  "id": zod.string(),
+  "name": zod.string(),
+  "partNumber": zod.string().optional(),
+  "variant": zod.string().optional()
+}).optional(),
+  "name": zod.string(),
+  "notes": zod.string().optional(),
+  "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
+  "placement": zod.object({
+  "building": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "floor": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.int()
+}),
+  "placedAt": zod.iso.datetime({"offset":true}).describe('When the device was put on this floor or in this room'),
+  "position": zod.object({
+  "coordinates": zod.array(zod.number()).min(setDevicePlacementResponsePlacementPositionCoordinatesMin).max(setDevicePlacementResponsePlacementPositionCoordinatesMax).describe('A [longitude, latitude] position, optionally with elevation'),
+  "type": zod.enum(['Point']).describe('GeoJSON geometry type')
+}).optional().describe('Where on the floor, in [longitude, latitude]; a device can be in a room without an exact position'),
+  "room": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.string().optional()
+}).optional().describe('The room the device is in; a device can be on a floor without being in a room')
+}).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
+  "serialNumber": zod.string().optional(),
+  "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "updatedAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * Each entry is a stay on one floor and in one room. Moving the position within them changes the entry rather than adding one.
+ * @summary Returns where the device has been, newest first
+ */
+export const ListDevicePlacementsParams = zod.object({
+  "id": zod.string()
+})
+
+export const listDevicePlacementsResponsePositionCoordinatesMin = 2;
+export const listDevicePlacementsResponsePositionCoordinatesMax = 3;
+
+
+
+export const ListDevicePlacementsResponseItem = zod.object({
+  "building": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "floor": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.int()
+}),
+  "id": zod.string(),
+  "placedAt": zod.iso.datetime({"offset":true}),
+  "position": zod.object({
+  "coordinates": zod.array(zod.number()).min(listDevicePlacementsResponsePositionCoordinatesMin).max(listDevicePlacementsResponsePositionCoordinatesMax).describe('A [longitude, latitude] position, optionally with elevation'),
+  "type": zod.enum(['Point']).describe('GeoJSON geometry type')
+}).optional().describe('The last position the device had while placed here'),
+  "removedAt": zod.iso.datetime({"offset":true}).optional().describe('When the device left; missing for where it is now'),
+  "room": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.string().optional()
+}).optional()
+})
+export const ListDevicePlacementsResponse = zod.array(ListDevicePlacementsResponseItem)
 
 /**
  * @summary Updates the status of the device with the provided id
@@ -238,6 +480,11 @@ export const UpdateDeviceStatusParams = zod.object({
 export const UpdateDeviceStatusBody = zod.object({
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived'])
 })
+
+export const updateDeviceStatusResponsePlacementPositionCoordinatesMin = 2;
+export const updateDeviceStatusResponsePlacementPositionCoordinatesMax = 3;
+
+
 
 export const UpdateDeviceStatusResponse = zod.object({
   "$schema": zod.url().optional().describe('A URL to the JSON Schema for this object.'),
@@ -271,6 +518,27 @@ export const UpdateDeviceStatusResponse = zod.object({
   "name": zod.string(),
   "notes": zod.string().optional(),
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
+  "placement": zod.object({
+  "building": zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+}),
+  "floor": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.int()
+}),
+  "placedAt": zod.iso.datetime({"offset":true}).describe('When the device was put on this floor or in this room'),
+  "position": zod.object({
+  "coordinates": zod.array(zod.number()).min(updateDeviceStatusResponsePlacementPositionCoordinatesMin).max(updateDeviceStatusResponsePlacementPositionCoordinatesMax).describe('A [longitude, latitude] position, optionally with elevation'),
+  "type": zod.enum(['Point']).describe('GeoJSON geometry type')
+}).optional().describe('Where on the floor, in [longitude, latitude]; a device can be in a room without an exact position'),
+  "room": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "number": zod.string().optional()
+}).optional().describe('The room the device is in; a device can be on a floor without being in a room')
+}).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
   "updatedAt": zod.iso.datetime({"offset":true})

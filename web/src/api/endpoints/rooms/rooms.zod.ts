@@ -104,6 +104,7 @@ export const CreateRoomResponse = zod.object({
 })
 
 /**
+ * Refused while a device is placed in the room.
  * @summary Deletes the room with the provided id
  */
 export const DeleteRoomParams = zod.object({

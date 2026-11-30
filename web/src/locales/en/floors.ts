@@ -7,6 +7,7 @@ export default {
     rooms: 'Rooms',
   },
   tabs: {
+    devices: 'Devices',
     plan: 'Floor plan',
     rooms: 'Rooms',
   },

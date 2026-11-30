@@ -49,6 +49,7 @@ func NewAPI(router chi.Router, version string, pool *pgxpool.Pool, sessions *scs
 	RegisterDeviceTypes(api, q)
 	RegisterDeviceModels(api, q)
 	RegisterDevices(api, q, pool)
+	RegisterDevicePlacements(api, q, pool)
 	RegisterManufacturers(api, q)
 	RegisterFloors(api, q)
 	RegisterRooms(api, q)

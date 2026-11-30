@@ -137,6 +137,36 @@ function useColumns() {
               <MutedCell>{t('list.noModel')}</MutedCell>
             ),
         }),
+        columnHelper.accessor(
+          (device) => {
+            const placement = device.placement
+            if (!placement) return ''
+
+            const room = placement.room
+            return [
+              placement.building.name,
+              placement.floor.name,
+              room && (room.number ? `${room.number} ${room.name}` : room.name),
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          },
+          {
+            id: 'placement',
+            header: ({ column }) => (
+              <DataTableColumnHeader column={column}>
+                {t('placement.title')}
+              </DataTableColumnHeader>
+            ),
+            sortFn: 'text',
+            cell: ({ getValue }) =>
+              getValue() ? (
+                <span className="block truncate">{getValue()}</span>
+              ) : (
+                <MutedCell>{t('placement.notPlacedAnywhere')}</MutedCell>
+              ),
+          },
+        ),
         columnHelper.accessor((device) => device.serialNumber ?? '', {
           id: 'serialNumber',
           header: ({ column }) => (

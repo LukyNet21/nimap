@@ -1,3 +1,4 @@
+import { useListDevices } from '#/api/devices/devices'
 import { useListFloorPlanVersions } from '#/api/floor-plans/floor-plans'
 import { MAP_STYLES } from '#/components/map/world-map'
 import { Button } from '#/components/ui/button'
@@ -14,7 +15,7 @@ import { createDraw } from '#/lib/terra-draw'
 import { useResolvedTheme } from '#/lib/theme'
 import { cn } from '#/lib/utils'
 import { useNavigate } from '@tanstack/react-router'
-import { Map as MapIcon } from 'lucide-react'
+import { Map as MapIcon, Plus } from 'lucide-react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,6 +24,9 @@ import type { MapLayerMouseEvent } from 'react-map-gl/maplibre'
 import type { TerraDraw } from 'terra-draw'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '#/lib/maplibre-worker'
+import { useCan } from '#/lib/auth'
+import { useDevicePlacement } from './device-placement'
+import { FloorDevices, usePlacementClick } from './floor-devices'
 import { FloorPlanSource, PlanEditorHandles } from './floor-plan'
 import {
   BuildingFill,
@@ -45,7 +49,7 @@ function isOwnLayer(id: string) {
  * world map, so nothing of the world map is redrawn while a plan is moved.
  */
 export function FloorMap() {
-  const { t } = useTranslation('floors')
+  const { t } = useTranslation(['floors', 'devices'])
   const {
     mapRef,
     registerDraw,
@@ -60,6 +64,10 @@ export function FloorMap() {
   const navigate = useNavigate()
   const drawRef = useRef<TerraDraw | null>(null)
   const [hovering, setHovering] = useState(false)
+  const canWrite = useCan('records:write')
+  const { mode: placement, setMode: setPlacement } = useDevicePlacement()
+  const placementClick = usePlacementClick()
+  const canPlace = canWrite && !editor && !isDrawing && !isPicking
 
   const { floorId, buildingId } = useViewedFloor()
   const footprint = useViewedFootprint(buildingId)
@@ -119,12 +127,40 @@ export function FloorMap() {
   const editorRef = useRef(editor)
   editorRef.current = editor
   const framedRef = useRef(false)
+
+  // A device asked for from elsewhere takes the frame instead, near enough to
+  // see the room around it, and keeps it while the rest of the floor loads.
+  // It lets go when the user picks something else, which frames nothing, or
+  // when the floor changes or a page asks for the whole floor again.
+  const { data: placedData } = useListDevices(
+    { floorId: floorId ?? '', placement: 'placed' },
+    { query: { enabled: floorId !== undefined } },
+  )
+  const focusDevice =
+    placement.kind === 'idle' && placement.focus && placedData?.status === 200
+      ? placedData.data.find((device) => device.id === placement.selectedId)
+      : undefined
+  const focusKey = focusDevice?.id
+  const focusPoint = focusDevice?.placement?.position?.coordinates
+  const focusRef = useRef(focusPoint)
+  focusRef.current = focusPoint
+  const focusedRef = useRef<string | undefined>(undefined)
+  const askedRef = useRef({ floorId, frameKey })
   const frameTarget = editor?.versionId ?? active?.id
   const activeStamp = active?.updatedAt
 
   useEffect(() => {
     const map = mapRef.current?.getMap()
     if (!map) return
+
+    const asked =
+      askedRef.current.floorId !== floorId ||
+      askedRef.current.frameKey !== frameKey
+    askedRef.current = { floorId, frameKey }
+
+    const wasFocused = focusedRef.current
+    focusedRef.current = asked || !focusRef.current ? undefined : focusKey
+    if (!focusKey && wasFocused && !asked) return
 
     const placing = editorRef.current
     let target: { placement: Placement; size: PlanSize } | undefined
@@ -160,7 +196,15 @@ export function FloorMap() {
       })
       if (!camera) return
 
-      const move = { center: camera.center, zoom: camera.zoom, bearing }
+      const point = focusedRef.current ? focusRef.current : undefined
+      const move = point
+        ? {
+            center: [point[0], point[1]] as LngLat,
+            zoom: Math.max(camera.zoom, 20),
+            bearing,
+          }
+        : { center: camera.center, zoom: camera.zoom, bearing }
+
       if (framedRef.current) {
         map.easeTo({ ...move, duration: 600 })
       } else {
@@ -174,7 +218,7 @@ export function FloorMap() {
       map.off('resize', apply)
     }
     // The placement is read when the frame is asked for, not on every drag.
-  }, [floorId, frameTarget, activeStamp, footprint, frameKey, mapRef])
+  }, [floorId, frameTarget, activeStamp, footprint, frameKey, focusKey, mapRef])
 
   useEffect(() => {
     return () => {
@@ -197,9 +241,45 @@ export function FloorMap() {
     setMapReady(true)
   }
 
-  const picking = isPicking || !!editor?.onMapClick
+  // Placing belongs to one floor; stepping to another, or starting to place
+  // a plan, ends it.
+  // A floor id that only now arrives is the same floor, not another one.
+  const placedOn = useRef(floorId)
+  useEffect(() => {
+    const previous = placedOn.current
+    if (floorId) placedOn.current = floorId
+    if (editor || (previous && floorId && previous !== floorId)) {
+      setPlacement({ kind: 'idle' })
+    }
+  }, [floorId, editor, setPlacement])
+
+  // `D` starts placing a device, as long as nothing else has the keyboard.
+  useEffect(() => {
+    if (!canPlace) return
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'd' && event.key !== 'D') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable]')) return
+      if (document.querySelector('[role="dialog"]')) return
+
+      event.preventDefault()
+      setPlacement({ kind: 'picking' })
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [canPlace, setPlacement])
+
+  const picking =
+    isPicking || !!editor?.onMapClick || placement.kind === 'picking'
 
   function handleClick(event: MapLayerMouseEvent) {
+    if (!editor && placementClick([event.lngLat.lng, event.lngLat.lat])) {
+      return
+    }
+
     if (editor?.onMapClick) {
       editor.onMapClick([event.lngLat.lng, event.lngLat.lat])
       return
@@ -241,23 +321,57 @@ export function FloorMap() {
       <BuildingFill />
       <FloorSource />
       <FloorPlanSource />
+      <FloorDevices />
 
       <PlanEditorHandles />
       <FloorSwitcher />
 
-      <Button
-        variant={basemap ? 'default' : 'outline'}
-        size="sm"
-        aria-pressed={basemap}
-        onClick={() => setBasemap(!basemap)}
-        className={cn(
-          'absolute top-2.5 left-2.5 z-10 shadow-sm',
-          !basemap && 'bg-background',
+      <div className="absolute top-2.5 left-2.5 z-10 flex gap-1.5">
+        <Button
+          variant={basemap ? 'default' : 'outline'}
+          size="sm"
+          aria-pressed={basemap}
+          onClick={() => setBasemap(!basemap)}
+          className={cn(
+            'shadow-sm',
+            !basemap && 'bg-background dark:bg-background',
+          )}
+        >
+          <MapIcon />
+          {t('map.background')}
+        </Button>
+
+        {canPlace && (
+          <Button
+            variant={placement.kind === 'idle' ? 'outline' : 'default'}
+            size="sm"
+            aria-pressed={placement.kind !== 'idle'}
+            title={t('devices:placement.addHint')}
+            onClick={() =>
+              setPlacement(
+                placement.kind === 'idle'
+                  ? { kind: 'picking' }
+                  : { kind: 'idle' },
+              )
+            }
+            className={cn(
+              'shadow-sm',
+              placement.kind === 'idle' && 'bg-background dark:bg-background',
+            )}
+          >
+            <Plus />
+            {t('devices:placement.add')}
+          </Button>
         )}
-      >
-        <MapIcon />
-        {t('map.background')}
-      </Button>
+      </div>
+
+      {placement.kind === 'picking' && (
+        <p className="pointer-events-none absolute top-12 left-1/2 z-10 -translate-x-1/2 rounded-md bg-foreground/85 px-2.5 py-1 text-xs whitespace-nowrap text-background shadow">
+          {placement.device
+            ? t('devices:placement.placeHint', { code: placement.device.code })
+            : t('devices:placement.pickHint')}
+        </p>
+      )}
 
       <NavigationControl position="top-right" showCompass={false} />
       <ScaleControl position="bottom-left" />

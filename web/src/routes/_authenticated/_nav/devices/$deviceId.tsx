@@ -14,9 +14,12 @@ import {
   DetailNote,
 } from '#/components/detail-list'
 import { CopyValue } from '#/components/copy-value'
+import { DevicePlacementSection } from '#/components/device-placement-section'
 import { DeviceTypeIcon } from '#/components/device-type-icon'
 import { LifecycleStatusSelect } from '#/components/lifecycle-status-select'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
+import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
+import { TabsContent } from '#/components/ui/tabs'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,11 +41,18 @@ import { useLifecycleStatusLabels } from '#/lib/lifecycle'
 import type { LifecycleStatus } from '#/lib/lifecycle'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Map as MapIcon, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import * as zod from 'zod'
+
+const TABS = ['overview', 'placement'] as const
+type Tab = (typeof TABS)[number]
 
 export const Route = createFileRoute('/_authenticated/_nav/devices/$deviceId')({
+  validateSearch: zod.object({
+    tab: zod.enum(TABS).optional().catch(undefined),
+  }),
   component: ViewDevice,
 })
 
@@ -57,6 +67,7 @@ function ViewDevice() {
   const queryClient = useQueryClient()
   const navigate = Route.useNavigate()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const { tab = 'overview' } = Route.useSearch()
 
   const device = data?.status === 200 ? data.data : undefined
 
@@ -160,107 +171,163 @@ function ViewDevice() {
 
   return (
     <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
-      <Panel
-        title={fullName}
-        back={<Link to="/devices" />}
-        backLabel={t('detail.back')}
-        action={
-          canWrite && (
-            <>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t('detail.edit')}
-                render={
-                  <Link to="/devices/$deviceId/edit" params={{ deviceId }} />
-                }
-                nativeButton={false}
-              >
-                <Pencil />
-              </Button>
-              <AlertDialogTrigger
-                aria-label={t('delete.label')}
-                render={<Button variant="ghost" size="icon" />}
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 />
-              </AlertDialogTrigger>
-            </>
-          )
-        }
-        summary={
-          <>
-            <LifecycleStatusSelect
-              value={device.status}
-              onValueChange={handleStatusChange}
-              readOnly={!canWrite}
-              disabled={updateStatus.isPending}
-              aria-label={t('detail.status')}
-            />
-            <span className="inline-flex items-center gap-1.5">
-              <DeviceTypeIcon type={device.deviceType} />
-              {device.deviceType.name}
-            </span>
-            <span aria-hidden="true">·</span>
-            {device.model ? (
-              <Link
-                to="/devices/models/$modelId"
-                params={{ modelId: device.model.id }}
-                className="hover:text-foreground hover:underline"
-              >
-                {[device.manufacturer?.name, formatModelName(device.model)]
-                  .filter(Boolean)
-                  .join(' ')}
-              </Link>
-            ) : (
-              <span>{t('detail.noModel')}</span>
-            )}
-          </>
+      <RecordTabs
+        value={tab}
+        onValueChange={(value) =>
+          navigate({
+            search: {
+              tab: value === 'overview' ? undefined : (value as Tab),
+            },
+            replace: true,
+          })
         }
       >
-        <DetailGrid>
-          <DetailList title={t('fields.identification')}>
-            <Detail label={t('fields.code')}>
-              <span className="font-mono">{device.code}</span>
-            </Detail>
-            <Detail label={t('fields.physicalLabel')}>
-              {device.physicalLabel ?? notRecorded}
-            </Detail>
-            <Detail label={t('fields.serialNumber')}>
-              {device.serialNumber ?? notRecorded}
-            </Detail>
-            <Detail label={t('fields.inventoryNumber')}>
-              {device.inventoryNumber ?? notRecorded}
-            </Detail>
-          </DetailList>
-
-          <DetailList title={t('fields.network')}>
-            <Detail label={t('fields.managementIp')}>
-              {device.managementIp ? (
-                <CopyValue value={device.managementIp} className="font-mono" />
-              ) : (
-                notRecorded
+        <Panel
+          title={fullName}
+          back={<Link to="/devices" />}
+          backLabel={t('detail.back')}
+          action={
+            <>
+              {device.placement && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('placement.showOnPlan')}
+                  title={t('placement.showOnPlan')}
+                  render={
+                    <Link
+                      to="/floors/$floorId"
+                      params={{ floorId: device.placement.floor.id }}
+                      search={{ show: deviceId }}
+                    />
+                  }
+                  nativeButton={false}
+                >
+                  <MapIcon />
+                </Button>
               )}
-            </Detail>
-            <Detail label={t('fields.hostname')}>
-              {device.hostname ? (
-                <CopyValue value={device.hostname} />
-              ) : (
-                notRecorded
+              {canWrite && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('detail.edit')}
+                    render={
+                      <Link
+                        to="/devices/$deviceId/edit"
+                        params={{ deviceId }}
+                      />
+                    }
+                    nativeButton={false}
+                  >
+                    <Pencil />
+                  </Button>
+                  <AlertDialogTrigger
+                    aria-label={t('delete.label')}
+                    render={<Button variant="ghost" size="icon" />}
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <Trash2 />
+                  </AlertDialogTrigger>
+                </>
               )}
-            </Detail>
-          </DetailList>
+            </>
+          }
+          summary={
+            <>
+              <LifecycleStatusSelect
+                value={device.status}
+                onValueChange={handleStatusChange}
+                readOnly={!canWrite}
+                disabled={updateStatus.isPending}
+                aria-label={t('detail.status')}
+              />
+              <span className="inline-flex items-center gap-1.5">
+                <DeviceTypeIcon type={device.deviceType} />
+                {device.deviceType.name}
+              </span>
+              <span aria-hidden="true">·</span>
+              {device.model ? (
+                <Link
+                  to="/devices/models/$modelId"
+                  params={{ modelId: device.model.id }}
+                  className="hover:text-foreground hover:underline"
+                >
+                  {[device.manufacturer?.name, formatModelName(device.model)]
+                    .filter(Boolean)
+                    .join(' ')}
+                </Link>
+              ) : (
+                <span>{t('detail.noModel')}</span>
+              )}
+            </>
+          }
+          tabs={
+            <RecordTabsList>
+              <RecordTab value="overview">
+                {t('common:tabs.overview')}
+              </RecordTab>
+              <RecordTab value="placement">{t('placement.title')}</RecordTab>
+            </RecordTabsList>
+          }
+        >
+          <TabsContent value="overview">
+            <DetailGrid>
+              <DetailList title={t('fields.identification')}>
+                <Detail label={t('fields.code')}>
+                  <span className="font-mono">{device.code}</span>
+                </Detail>
+                <Detail label={t('fields.physicalLabel')}>
+                  {device.physicalLabel ?? notRecorded}
+                </Detail>
+                <Detail label={t('fields.serialNumber')}>
+                  {device.serialNumber ?? notRecorded}
+                </Detail>
+                <Detail label={t('fields.inventoryNumber')}>
+                  {device.inventoryNumber ?? notRecorded}
+                </Detail>
+              </DetailList>
 
-          {device.notes && (
-            <DetailNote title={t('fields.notes')}>{device.notes}</DetailNote>
-          )}
+              <DetailList title={t('fields.network')}>
+                <Detail label={t('fields.managementIp')}>
+                  {device.managementIp ? (
+                    <CopyValue
+                      value={device.managementIp}
+                      className="font-mono"
+                    />
+                  ) : (
+                    notRecorded
+                  )}
+                </Detail>
+                <Detail label={t('fields.hostname')}>
+                  {device.hostname ? (
+                    <CopyValue value={device.hostname} />
+                  ) : (
+                    notRecorded
+                  )}
+                </Detail>
+              </DetailList>
 
-          <DetailMeta
-            createdAt={device.createdAt}
-            updatedAt={device.updatedAt}
-          />
-        </DetailGrid>
-      </Panel>
+              {device.notes && (
+                <DetailNote title={t('fields.notes')}>
+                  {device.notes}
+                </DetailNote>
+              )}
+
+              <DetailMeta
+                createdAt={device.createdAt}
+                updatedAt={device.updatedAt}
+              />
+            </DetailGrid>
+          </TabsContent>
+
+          <TabsContent value="placement">
+            <DetailGrid>
+              <DevicePlacementSection device={device} />
+            </DetailGrid>
+          </TabsContent>
+        </Panel>
+      </RecordTabs>
 
       <AlertDialogContent size="sm">
         <AlertDialogHeader>

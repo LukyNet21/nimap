@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/nimap-dev/nimap/internal/auth"
 	"github.com/nimap-dev/nimap/internal/db/gen"
 	"github.com/nimap-dev/nimap/internal/httpapi/apitypes"
+	"github.com/nimap-dev/nimap/internal/text"
 	"github.com/nimap-dev/nimap/internal/utils"
 )
 
@@ -284,10 +286,22 @@ func RegisterRooms(api huma.API, q *gen.Queries) {
 		Method:        http.MethodDelete,
 		Path:          "/api/rooms/{id}",
 		Summary:       "Deletes the room with the provided id",
+		Description:   "Refused while a device is placed in the room.",
 		Tags:          []string{"rooms"},
 		DefaultStatus: http.StatusNoContent,
 		Metadata:      map[string]any{requirePermissionMetaKey: auth.WriteRecords},
 	}, func(ctx context.Context, in *DeleteRoomInput) (*struct{}, error) {
+		devices, err := q.CountCurrentPlacementsInRoom(ctx, &in.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("room deletion failed")
+		}
+		if devices > 0 {
+			return nil, huma.Error409Conflict(fmt.Sprintf(
+				"room still has %s; move them or remove them from the map first",
+				text.Plural(devices, "device", "devices"),
+			))
+		}
+
 		affected, err := q.DeleteRoom(ctx, in.ID)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("room deletion failed")

@@ -285,3 +285,53 @@ export function frameRotated(
 
   return { center, zoom: Math.min(zoom, 22) }
 }
+
+function ringContains(ring: number[][], [x, y]: LngLat) {
+  let inside = false
+
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]
+    const [xj, yj] = ring[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+      inside = !inside
+    }
+  }
+
+  return inside
+}
+
+function ringArea(ring: number[][]) {
+  let area = 0
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    area += (ring[j][0] + ring[i][0]) * (ring[j][1] - ring[i][1])
+  }
+
+  return Math.abs(area / 2)
+}
+
+/**
+ * The room whose outline holds the point, the smallest one where outlines
+ * overlap, as the server picks it for `autoRoom`.
+ */
+export function roomAt<T extends { outline?: MultiPolygon }>(
+  rooms: T[],
+  point: LngLat,
+): T | undefined {
+  let found: T | undefined
+  let foundArea = Infinity
+
+  for (const room of rooms) {
+    for (const [outer, ...holes] of room.outline?.coordinates ?? []) {
+      if (!ringContains(outer, point)) continue
+      if (holes.some((hole) => ringContains(hole, point))) continue
+
+      const area = ringArea(outer)
+      if (area < foundArea) {
+        found = room
+        foundArea = area
+      }
+    }
+  }
+
+  return found
+}

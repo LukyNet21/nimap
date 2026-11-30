@@ -14,3 +14,22 @@ export function cn(...inputs: ClassValue[]) {
 export function optional(value: string): string | undefined {
   return value === '' ? undefined : value
 }
+
+/**
+ * A cmdk filter that keeps the items whose keywords contain the search as
+ * typed, every word of it, rather than cmdk's loose letter-by-letter match,
+ * which lets a code like AP-00 match half the list.
+ */
+export function containsFilter(
+  _value: string,
+  search: string,
+  keywords?: string[],
+) {
+  const haystack = (keywords ?? []).join(' ').toLowerCase()
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => haystack.includes(word))
+    ? 1
+    : 0
+}
