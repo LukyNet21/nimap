@@ -5,6 +5,7 @@ export default {
   devices: 'Zařízení',
   manufacturers: 'Výrobci',
   deviceModels: 'Modely zařízení',
+  tags: 'Štítky',
   commandPalette: 'Paleta příkazů',
   account: 'Účet',
   manageUsers: 'Správa uživatelů',

@@ -27,4 +27,6 @@ export interface CreateDeviceRequest {
   physicalLabel?: string;
   serialNumber?: string;
   status: CreateDeviceRequestStatus;
+  /** Device tags to put on the device */
+  tagIds?: string[];
 }

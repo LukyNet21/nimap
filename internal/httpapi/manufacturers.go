@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/nimap-dev/nimap/internal/auth"
 	"github.com/nimap-dev/nimap/internal/db/gen"
@@ -22,14 +23,20 @@ type ManufacturerResponse struct {
 	Name      string    `json:"name"`
 	Website   *string   `json:"website,omitempty"`
 	Notes     *string   `json:"notes,omitempty"`
+	Tags      []TagRef  `json:"tags,omitempty" doc:"The manufacturer's tags, by name; left out where a manufacturer is nested in a device model"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type ManufacturerRequest struct {
-	Name    string  `json:"name" minLength:"1"`
-	Website *string `json:"website,omitempty"`
-	Notes   *string `json:"notes,omitempty"`
+	Name    string       `json:"name" minLength:"1"`
+	Website *string      `json:"website,omitempty"`
+	Notes   *string      `json:"notes,omitempty"`
+	TagIDs  *[]uuid.UUID `json:"tagIds,omitempty" doc:"Manufacturer tags, replacing the ones it has; leave it out to keep them"`
+}
+
+type ListManufacturersInput struct {
+	TagID []uuid.UUID `query:"tagId" doc:"Only return manufacturers with at least one of these tags."`
 }
 
 type GetManufacturerInput struct {
@@ -65,7 +72,7 @@ type UpdateManufacturerOutput struct {
 	Body ManufacturerResponse
 }
 
-func RegisterManufacturers(api huma.API, q *gen.Queries) {
+func RegisterManufacturers(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 	huma.Register(api, huma.Operation{
 		OperationID: "get-manufacturer",
 		Method:      http.MethodGet,
@@ -88,9 +95,14 @@ func RegisterManufacturers(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		return &GetManufacturerOutput{
-			Body: manufacturerResponse(manufacturer),
-		}, nil
+		body, err := withManufacturerTags(ctx, q, manufacturer)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer get failed",
+			)
+		}
+
+		return &GetManufacturerOutput{Body: body}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -102,9 +114,21 @@ func RegisterManufacturers(api huma.API, q *gen.Queries) {
 		Metadata:    map[string]any{requirePermissionMetaKey: auth.ReadRecords},
 	}, func(
 		ctx context.Context,
-		_ *struct{},
+		in *ListManufacturersInput,
 	) (*ListManufacturersOutput, error) {
-		rows, err := q.ListManufacturers(ctx)
+		rows, err := q.ListManufacturers(ctx, in.TagID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer list failed",
+			)
+		}
+
+		ids := make([]uuid.UUID, len(rows))
+		for i, row := range rows {
+			ids[i] = row.ID
+		}
+
+		tags, err := tagsByOwner(ctx, q, gen.TagKindManufacturer, ids)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"manufacturer list failed",
@@ -113,7 +137,9 @@ func RegisterManufacturers(api huma.API, q *gen.Queries) {
 
 		result := make([]ManufacturerResponse, 0, len(rows))
 		for _, row := range rows {
-			result = append(result, manufacturerResponse(row))
+			manufacturer := manufacturerResponse(row)
+			manufacturer.Tags = tags[row.ID]
+			result = append(result, manufacturer)
 		}
 
 		return &ListManufacturersOutput{Body: result}, nil
@@ -131,7 +157,22 @@ func RegisterManufacturers(api huma.API, q *gen.Queries) {
 		ctx context.Context,
 		in *CreateManufacturerInput,
 	) (*CreateManufacturerOutput, error) {
-		manufacturer, err := q.CreateManufacturer(ctx, gen.CreateManufacturerParams{
+		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindManufacturer, in.Body.TagIDs)
+		if err != nil {
+			return nil, err
+		}
+
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer creation failed",
+			)
+		}
+		defer tx.Rollback(ctx)
+
+		qtx := q.WithTx(tx)
+
+		manufacturer, err := qtx.CreateManufacturer(ctx, gen.CreateManufacturerParams{
 			Name:    in.Body.Name,
 			Website: in.Body.Website,
 			Notes:   in.Body.Notes,
@@ -146,9 +187,27 @@ func RegisterManufacturers(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		return &CreateManufacturerOutput{
-			Body: manufacturerResponse(manufacturer),
-		}, nil
+		err = setTags(ctx, qtx, gen.TagKindManufacturer, manufacturer.ID, tagIDs)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer creation failed",
+			)
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer creation failed",
+			)
+		}
+
+		body, err := withManufacturerTags(ctx, q, manufacturer)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer creation failed",
+			)
+		}
+
+		return &CreateManufacturerOutput{Body: body}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -162,7 +221,22 @@ func RegisterManufacturers(api huma.API, q *gen.Queries) {
 		ctx context.Context,
 		in *UpdateManufacturerInput,
 	) (*UpdateManufacturerOutput, error) {
-		manufacturer, err := q.UpdateManufacturer(ctx, gen.UpdateManufacturerParams{
+		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindManufacturer, in.Body.TagIDs)
+		if err != nil {
+			return nil, err
+		}
+
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer update failed",
+			)
+		}
+		defer tx.Rollback(ctx)
+
+		qtx := q.WithTx(tx)
+
+		manufacturer, err := qtx.UpdateManufacturer(ctx, gen.UpdateManufacturerParams{
 			ID:      in.ID,
 			Name:    in.Body.Name,
 			Website: in.Body.Website,
@@ -182,9 +256,27 @@ func RegisterManufacturers(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		return &UpdateManufacturerOutput{
-			Body: manufacturerResponse(manufacturer),
-		}, nil
+		err = setTags(ctx, qtx, gen.TagKindManufacturer, manufacturer.ID, tagIDs)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer update failed",
+			)
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer update failed",
+			)
+		}
+
+		body, err := withManufacturerTags(ctx, q, manufacturer)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"manufacturer update failed",
+			)
+		}
+
+		return &UpdateManufacturerOutput{Body: body}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -254,6 +346,24 @@ func manufacturerCheckError(err error) error {
 	default:
 		return nil
 	}
+}
+
+// withManufacturerTags answers for one manufacturer with its tags, which the
+// nested copy in a device model leaves out.
+func withManufacturerTags(
+	ctx context.Context,
+	q *gen.Queries,
+	manufacturer gen.Manufacturer,
+) (ManufacturerResponse, error) {
+	tags, err := tagsByOwner(ctx, q, gen.TagKindManufacturer, []uuid.UUID{manufacturer.ID})
+	if err != nil {
+		return ManufacturerResponse{}, err
+	}
+
+	body := manufacturerResponse(manufacturer)
+	body.Tags = tags[manufacturer.ID]
+
+	return body, nil
 }
 
 // manufacturerResponse is shared with the device models, which nest their

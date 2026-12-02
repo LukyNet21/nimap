@@ -50,6 +50,7 @@ type DeviceResponse struct {
 	Hostname        *string                  `json:"hostname,omitempty"`
 	Notes           *string                  `json:"notes,omitempty"`
 	Status          apitypes.LifecycleStatus `json:"status"`
+	Tags            []TagRef                 `json:"tags" doc:"The device's tags, by name"`
 	Placement       *DevicePlacementResponse `json:"placement,omitempty" doc:"Where the device is now; a device that is not placed anywhere has none"`
 	CreatedAt       time.Time                `json:"createdAt"`
 	UpdatedAt       time.Time                `json:"updatedAt"`
@@ -82,6 +83,7 @@ type ListDevicesInput struct {
 	RoomID         uuid.UUID                  `query:"roomId" doc:"Only return devices placed in this room."`
 	BuildingID     uuid.UUID                  `query:"buildingId" doc:"Only return devices placed in this building."`
 	Placement      string                     `query:"placement" enum:"placed,unplaced" doc:"Only return devices that are placed somewhere, or only those that are not."`
+	TagID          []uuid.UUID                `query:"tagId" doc:"Only return devices with at least one of these tags."`
 }
 
 type CreateDeviceRequest struct {
@@ -95,6 +97,7 @@ type CreateDeviceRequest struct {
 	ManagementIP    *string                  `json:"managementIp,omitempty" doc:"One IPv4 or IPv6 address, not a network"`
 	Hostname        *string                  `json:"hostname,omitempty" doc:"DNS name; stored in lowercase"`
 	Notes           *string                  `json:"notes,omitempty"`
+	TagIDs          *[]uuid.UUID             `json:"tagIds,omitempty" doc:"Device tags to put on the device"`
 	Status          apitypes.LifecycleStatus `json:"status"`
 }
 
@@ -103,16 +106,17 @@ type CreateDeviceInput struct {
 }
 
 type UpdateDeviceRequest struct {
-	Code            string     `json:"code" minLength:"1" doc:"Changing the model or type never changes the code; only this field does"`
-	Name            string     `json:"name" minLength:"1"`
-	PhysicalLabel   *string    `json:"physicalLabel,omitempty" doc:"What is actually written on the device"`
-	DeviceModelID   *uuid.UUID `json:"deviceModelId,omitempty" doc:"Exactly one of deviceModelId and deviceTypeId; the type then comes from the model"`
-	DeviceTypeID    *uuid.UUID `json:"deviceTypeId,omitempty" doc:"Exactly one of deviceModelId and deviceTypeId; for a device without a model"`
-	SerialNumber    *string    `json:"serialNumber,omitempty"`
-	InventoryNumber *string    `json:"inventoryNumber,omitempty"`
-	ManagementIP    *string    `json:"managementIp,omitempty" doc:"One IPv4 or IPv6 address, not a network"`
-	Hostname        *string    `json:"hostname,omitempty" doc:"DNS name; stored in lowercase"`
-	Notes           *string    `json:"notes,omitempty"`
+	Code            string       `json:"code" minLength:"1" doc:"Changing the model or type never changes the code; only this field does"`
+	Name            string       `json:"name" minLength:"1"`
+	PhysicalLabel   *string      `json:"physicalLabel,omitempty" doc:"What is actually written on the device"`
+	DeviceModelID   *uuid.UUID   `json:"deviceModelId,omitempty" doc:"Exactly one of deviceModelId and deviceTypeId; the type then comes from the model"`
+	DeviceTypeID    *uuid.UUID   `json:"deviceTypeId,omitempty" doc:"Exactly one of deviceModelId and deviceTypeId; for a device without a model"`
+	SerialNumber    *string      `json:"serialNumber,omitempty"`
+	InventoryNumber *string      `json:"inventoryNumber,omitempty"`
+	ManagementIP    *string      `json:"managementIp,omitempty" doc:"One IPv4 or IPv6 address, not a network"`
+	Hostname        *string      `json:"hostname,omitempty" doc:"DNS name; stored in lowercase"`
+	Notes           *string      `json:"notes,omitempty"`
+	TagIDs          *[]uuid.UUID `json:"tagIds,omitempty" doc:"The device's tags, replacing the ones it has; leave it out to keep them"`
 }
 
 type UpdateDeviceInput struct {
@@ -190,7 +194,18 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			RoomID:         utils.UUIDFilter(in.RoomID),
 			BuildingID:     utils.UUIDFilter(in.BuildingID),
 			Placed:         placed,
+			TagIds:         in.TagID,
 		})
+		if err != nil {
+			return nil, huma.Error500InternalServerError("device list failed")
+		}
+
+		ids := make([]uuid.UUID, len(rows))
+		for i, row := range rows {
+			ids[i] = row.Device.ID
+		}
+
+		tags, err := tagsByOwner(ctx, q, gen.TagKindDevice, ids)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("device list failed")
 		}
@@ -201,6 +216,7 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			if err != nil {
 				return nil, huma.Error500InternalServerError("device list failed")
 			}
+			device.Tags = tags[device.ID]
 			result = append(result, device)
 		}
 
@@ -232,6 +248,11 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			return nil, err
 		}
 
+		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindDevice, in.Body.TagIDs)
+		if err != nil {
+			return nil, err
+		}
+
 		params := gen.CreateDeviceParams{
 			Name:            fields.Name,
 			PhysicalLabel:   fields.PhysicalLabel,
@@ -250,10 +271,10 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 
 		var id uuid.UUID
 		if params.Code != "" {
-			id, err = q.CreateDevice(ctx, params)
+			id, err = createDevice(ctx, q, pool, params, tagIDs)
 		} else {
 			for range codeAllocationAttempts {
-				id, err = createDeviceWithGeneratedCode(ctx, q, pool, params)
+				id, err = createDevice(ctx, q, pool, params, tagIDs)
 
 				var pgErr *pgconn.PgError
 				if err == nil || !errors.As(err, &pgErr) ||
@@ -301,7 +322,20 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			return nil, err
 		}
 
-		id, err := q.UpdateDevice(ctx, gen.UpdateDeviceParams{
+		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindDevice, in.Body.TagIDs)
+		if err != nil {
+			return nil, err
+		}
+
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("device update failed")
+		}
+		defer tx.Rollback(ctx)
+
+		qtx := q.WithTx(tx)
+
+		id, err := qtx.UpdateDevice(ctx, gen.UpdateDeviceParams{
 			ID:              in.ID,
 			Code:            strings.TrimSpace(in.Body.Code),
 			Name:            fields.Name,
@@ -323,6 +357,14 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 				return nil, invalid
 			}
 
+			return nil, huma.Error500InternalServerError("device update failed")
+		}
+
+		if err := setTags(ctx, qtx, gen.TagKindDevice, id, tagIDs); err != nil {
+			return nil, huma.Error500InternalServerError("device update failed")
+		}
+
+		if err := tx.Commit(ctx); err != nil {
 			return nil, huma.Error500InternalServerError("device update failed")
 		}
 
@@ -432,14 +474,15 @@ func normalizeDeviceFields(f deviceFields) (deviceFields, error) {
 	return f, nil
 }
 
-// createDeviceWithGeneratedCode takes the next free code of the device's type
-// in the same transaction as the insert, so a failed insert does not use up a
-// number.
-func createDeviceWithGeneratedCode(
+// createDevice inserts the device with its tags in one transaction. Without
+// a code it takes the next free code of the device's type in the same
+// transaction, so a failed insert does not use up a number.
+func createDevice(
 	ctx context.Context,
 	q *gen.Queries,
 	pool *pgxpool.Pool,
 	params gen.CreateDeviceParams,
+	tagIDs []uuid.UUID,
 ) (uuid.UUID, error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -449,20 +492,26 @@ func createDeviceWithGeneratedCode(
 
 	qtx := q.WithTx(tx)
 
-	params.Code, err = qtx.AllocateDeviceCode(ctx, gen.AllocateDeviceCodeParams{
-		DeviceTypeID:  params.DeviceTypeID,
-		DeviceModelID: params.DeviceModelID,
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return uuid.Nil, errDeviceTypeUnknown
-		}
+	if params.Code == "" {
+		params.Code, err = qtx.AllocateDeviceCode(ctx, gen.AllocateDeviceCodeParams{
+			DeviceTypeID:  params.DeviceTypeID,
+			DeviceModelID: params.DeviceModelID,
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return uuid.Nil, errDeviceTypeUnknown
+			}
 
-		return uuid.Nil, err
+			return uuid.Nil, err
+		}
 	}
 
 	id, err := qtx.CreateDevice(ctx, params)
 	if err != nil {
+		return uuid.Nil, err
+	}
+
+	if err := setTags(ctx, qtx, gen.TagKindDevice, id, tagIDs); err != nil {
 		return uuid.Nil, err
 	}
 
@@ -538,7 +587,18 @@ func getDeviceResponse(ctx context.Context, q *gen.Queries, id uuid.UUID) (Devic
 		return DeviceResponse{}, err
 	}
 
-	return deviceResponse(row)
+	device, err := deviceResponse(row)
+	if err != nil {
+		return DeviceResponse{}, err
+	}
+
+	tags, err := tagsByOwner(ctx, q, gen.TagKindDevice, []uuid.UUID{id})
+	if err != nil {
+		return DeviceResponse{}, err
+	}
+	device.Tags = tags[id]
+
+	return device, nil
 }
 
 func deviceResponse(row gen.GetDeviceRow) (DeviceResponse, error) {

@@ -53,6 +53,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as zod from 'zod'
 import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
+import { TagList } from '#/components/tag-badge'
 import { RelatedLink, RelatedList } from '#/components/related-list'
 import { LifecycleBadge } from '#/components/lifecycle-badge'
 import { TabsContent } from '#/components/ui/tabs'
@@ -273,6 +274,7 @@ function ViewDeviceModel() {
               >
                 {model.manufacturer.name}
               </Link>
+              <TagList tags={model.tags} kind="device_model" />
             </>
           }
           tabs={

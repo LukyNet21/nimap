@@ -131,6 +131,7 @@ export type DeviceModelFormValues = {
   endOfSale: string
   endOfSupport: string
   notes: string
+  tagIds: string[]
   status: LifecycleStatus
 }
 
@@ -156,6 +157,7 @@ export const emptyDeviceModelValues: DeviceModelFormValues = {
   endOfSale: '',
   endOfSupport: '',
   notes: '',
+  tagIds: [],
   status: 'active',
 }
 
@@ -184,6 +186,7 @@ export function deviceModelToValues(
     endOfSale: model.endOfSale ?? '',
     endOfSupport: model.endOfSupport ?? '',
     notes: model.notes ?? '',
+    tagIds: model.tags.map((tag) => tag.id),
     status: model.status,
   }
 }
@@ -235,6 +238,7 @@ export function deviceModelToRequest(values: DeviceModelFormValues) {
     endOfSale: optional(values.endOfSale),
     endOfSupport: optional(values.endOfSupport),
     notes: optional(values.notes),
+    tagIds: values.tagIds,
   }
 }
 

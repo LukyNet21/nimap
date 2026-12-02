@@ -28,4 +28,6 @@ export interface UpdateDeviceRequest {
   /** What is actually written on the device */
   physicalLabel?: string;
   serialNumber?: string;
+  /** The device's tags, replacing the ones it has; leave it out to keep them */
+  tagIds?: string[];
 }

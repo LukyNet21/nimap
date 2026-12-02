@@ -86,6 +86,7 @@ function EditManufacturerForm({
           name: value.name,
           website: optional(value.website),
           notes: optional(value.notes),
+          tagIds: value.tagIds,
         },
       })
 

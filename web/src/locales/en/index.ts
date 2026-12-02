@@ -14,6 +14,7 @@ import locations from './locations'
 import floors from './floors'
 import floorPlans from './floorPlans'
 import rooms from './rooms'
+import tags from './tags'
 
 /** English, the source language: every other language mirrors its keys. */
 export default {
@@ -33,4 +34,5 @@ export default {
   floors,
   floorPlans,
   rooms,
+  tags,
 }

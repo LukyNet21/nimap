@@ -15,6 +15,8 @@ import { RelativeDate } from '#/components/formatted-date'
 import { LifecycleBadge } from '#/components/lifecycle-badge'
 import { Panel } from '#/components/panel'
 import { StatusFilter } from '#/components/status-filter'
+import { TagList } from '#/components/tag-badge'
+import { TagFilter } from '#/components/tag-filter'
 import { Button } from '#/components/ui/button'
 import { useCan } from '#/lib/auth'
 import { formatModelName } from '#/lib/device-models'
@@ -41,6 +43,7 @@ const searchSchema = zod.object({
   deviceTypeId: zod.string().optional().catch(undefined),
   deviceModelId: zod.string().optional().catch(undefined),
   manufacturerId: zod.string().optional().catch(undefined),
+  tagId: zod.array(zod.string()).min(1).optional().catch(undefined),
 })
 
 type DeviceListSearch = zod.infer<typeof searchSchema>
@@ -53,7 +56,7 @@ export const Route = createFileRoute('/_authenticated/_nav/devices/')({
 const columnHelper = createColumnHelper<DataTableFeatures, DeviceResponse>()
 
 function useColumns() {
-  const { t } = useTranslation(['devices', 'common'])
+  const { t } = useTranslation(['devices', 'common', 'tags'])
 
   return useMemo(
     () =>
@@ -94,6 +97,7 @@ function useColumns() {
               device.inventoryNumber,
               device.managementIp,
               device.hostname,
+              ...device.tags.map((tag) => tag.name),
             ].some((text) => text?.toLowerCase().includes(needle))
           },
           cell: ({ row }) => (
@@ -167,6 +171,19 @@ function useColumns() {
               ),
           },
         ),
+        columnHelper.accessor(
+          (device) => device.tags.map((tag) => tag.name).join(', '),
+          {
+            id: 'tags',
+            header: ({ column }) => (
+              <DataTableColumnHeader column={column}>
+                {t('tags:label')}
+              </DataTableColumnHeader>
+            ),
+            sortFn: 'text',
+            cell: ({ row }) => <TagList tags={row.original.tags} />,
+          },
+        ),
         columnHelper.accessor((device) => device.serialNumber ?? '', {
           id: 'serialNumber',
           header: ({ column }) => (
@@ -226,7 +243,7 @@ function AllDevices() {
   const navigate = useNavigate()
   const search = Route.useSearch()
   const navigateSearch = Route.useNavigate()
-  const { deviceTypeId, deviceModelId, manufacturerId } = search
+  const { deviceTypeId, deviceModelId, manufacturerId, tagId } = search
   const statuses = search.status ?? DEFAULT_LIFECYCLE_STATUSES
 
   function setFilter(patch: Partial<DeviceListSearch>) {
@@ -237,7 +254,7 @@ function AllDevices() {
   }
 
   const { data: devices, isPending } = useListDevices(
-    { status: statuses, deviceTypeId, deviceModelId, manufacturerId },
+    { status: statuses, deviceTypeId, deviceModelId, manufacturerId, tagId },
     { query: { placeholderData: keepPreviousData } },
   )
   const { data: types } = useListDeviceTypes()
@@ -331,6 +348,11 @@ function AllDevices() {
               onChange={(value) => setFilter({ deviceModelId: value })}
               options={modelOptions}
             />
+            <TagFilter
+              kind="device"
+              value={tagId}
+              onChange={(value) => setFilter({ tagId: value })}
+            />
             <StatusFilter
               value={statuses}
               onChange={(value) =>
@@ -342,7 +364,11 @@ function AllDevices() {
           </>
         }
         onClearFilters={
-          deviceTypeId || deviceModelId || manufacturerId || search.status
+          deviceTypeId ||
+          deviceModelId ||
+          manufacturerId ||
+          tagId ||
+          search.status
             ? () => navigateSearch({ search: {}, replace: true })
             : undefined
         }

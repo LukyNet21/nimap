@@ -11,5 +11,7 @@ export interface ManufacturerRequest {
   /** @minLength 1 */
   name: string;
   notes?: string;
+  /** Manufacturer tags, replacing the ones it has; leave it out to keep them */
+  tagIds?: string[];
   website?: string;
 }

@@ -4,6 +4,7 @@
  * nimap API
  * OpenAPI spec version: dev
  */
+import type { TagRef } from './tagRef.ts';
 
 export interface ManufacturerResponse {
   /** A URL to the JSON Schema for this object. */
@@ -12,6 +13,8 @@ export interface ManufacturerResponse {
   id: string;
   name: string;
   notes?: string;
+  /** The manufacturer's tags, by name; left out where a manufacturer is nested in a device model */
+  tags?: TagRef[];
   updatedAt: string;
   website?: string;
 }

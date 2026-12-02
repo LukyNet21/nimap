@@ -112,11 +112,18 @@ SELECT
   created_at,
   updated_at
 FROM manufacturers
+WHERE $1::uuid[] IS NULL
+  OR EXISTS (
+    SELECT 1
+    FROM manufacturer_tags mt
+    WHERE mt.manufacturer_id = manufacturers.id
+      AND mt.tag_id = ANY($1::uuid[])
+  )
 ORDER BY lower(name)
 `
 
-func (q *Queries) ListManufacturers(ctx context.Context) ([]Manufacturer, error) {
-	rows, err := q.db.Query(ctx, listManufacturers)
+func (q *Queries) ListManufacturers(ctx context.Context, tagIds []uuid.UUID) ([]Manufacturer, error) {
+	rows, err := q.db.Query(ctx, listManufacturers, tagIds)
 	if err != nil {
 		return nil, err
 	}

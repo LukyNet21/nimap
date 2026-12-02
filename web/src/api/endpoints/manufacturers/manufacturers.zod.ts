@@ -10,12 +10,21 @@ import * as zod from 'zod';
 /**
  * @summary Returns all manufacturers
  */
+export const ListManufacturersQueryParams = zod.object({
+  "tagId": zod.array(zod.string()).optional().describe('Only return manufacturers with at least one of these tags.')
+})
+
 export const ListManufacturersResponseItem = zod.object({
   "$schema": zod.url().optional().describe('A URL to the JSON Schema for this object.'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "id": zod.string(),
   "name": zod.string(),
   "notes": zod.string().optional(),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 })
@@ -30,6 +39,7 @@ export const ListManufacturersResponse = zod.array(ListManufacturersResponseItem
 export const CreateManufacturerBody = zod.object({
   "name": zod.string().min(1),
   "notes": zod.string().optional(),
+  "tagIds": zod.array(zod.string()).optional().describe('Manufacturer tags, replacing the ones it has; leave it out to keep them'),
   "website": zod.string().optional()
 })
 
@@ -39,6 +49,11 @@ export const CreateManufacturerResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "notes": zod.string().optional(),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 })
@@ -66,6 +81,11 @@ export const GetManufacturerResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "notes": zod.string().optional(),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 })
@@ -83,6 +103,7 @@ export const UpdateManufacturerParams = zod.object({
 export const UpdateManufacturerBody = zod.object({
   "name": zod.string().min(1),
   "notes": zod.string().optional(),
+  "tagIds": zod.array(zod.string()).optional().describe('Manufacturer tags, replacing the ones it has; leave it out to keep them'),
   "website": zod.string().optional()
 })
 
@@ -92,6 +113,11 @@ export const UpdateManufacturerResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "notes": zod.string().optional(),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 })

@@ -345,6 +345,11 @@ components:
             - decommissioned
             - archived
           type: string
+        tagIds:
+          description: Device model tags to put on the model
+          items:
+            type: string
+          type: array
         variant:
           description: A hardware revision or variant sold under the same name, such as rev 2
           type: string
@@ -405,6 +410,11 @@ components:
             - decommissioned
             - archived
           type: string
+        tagIds:
+          description: Device tags to put on the device
+          items:
+            type: string
+          type: array
       required:
         - name
         - status
@@ -548,6 +558,50 @@ components:
         - floorId
         - name
         - status
+      type: object
+    CreateTagRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/CreateTagRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        color:
+          description: Leave it out to get the next colour of the palette
+          enum:
+            - gray
+            - red
+            - orange
+            - amber
+            - yellow
+            - lime
+            - green
+            - emerald
+            - teal
+            - cyan
+            - sky
+            - blue
+            - indigo
+            - violet
+            - purple
+            - fuchsia
+            - pink
+          type: string
+        kind:
+          enum:
+            - device
+            - device_model
+            - manufacturer
+          type: string
+        name:
+          minLength: 1
+          type: string
+      required:
+        - kind
+        - name
       type: object
     CreateUserInputBody:
       additionalProperties: false
@@ -734,6 +788,11 @@ components:
             - decommissioned
             - archived
           type: string
+        tags:
+          description: The model's tags, by name
+          items:
+            $ref: "#/components/schemas/TagRef"
+          type: array
         updatedAt:
           format: date-time
           type: string
@@ -754,6 +813,7 @@ components:
         - poeIn
         - poeOut
         - status
+        - tags
         - createdAt
         - updatedAt
       type: object
@@ -858,6 +918,11 @@ components:
             - decommissioned
             - archived
           type: string
+        tags:
+          description: The device's tags, by name
+          items:
+            $ref: "#/components/schemas/TagRef"
+          type: array
         updatedAt:
           format: date-time
           type: string
@@ -867,6 +932,7 @@ components:
         - name
         - deviceType
         - status
+        - tags
         - createdAt
         - updatedAt
       type: object
@@ -1275,6 +1341,11 @@ components:
           type: string
         notes:
           type: string
+        tagIds:
+          description: Manufacturer tags, replacing the ones it has; leave it out to keep them
+          items:
+            type: string
+          type: array
         website:
           type: string
       required:
@@ -1299,6 +1370,11 @@ components:
           type: string
         notes:
           type: string
+        tags:
+          description: The manufacturer's tags, by name; left out where a manufacturer is nested in a device model
+          items:
+            $ref: "#/components/schemas/TagRef"
+          type: array
         updatedAt:
           format: date-time
           type: string
@@ -1674,6 +1750,98 @@ components:
         - id
         - name
       type: object
+    TagRef:
+      additionalProperties: false
+      properties:
+        color:
+          enum:
+            - gray
+            - red
+            - orange
+            - amber
+            - yellow
+            - lime
+            - green
+            - emerald
+            - teal
+            - cyan
+            - sky
+            - blue
+            - indigo
+            - violet
+            - purple
+            - fuchsia
+            - pink
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - color
+      type: object
+    TagResponse:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/TagResponse.json
+          format: uri
+          readOnly: true
+          type: string
+        color:
+          enum:
+            - gray
+            - red
+            - orange
+            - amber
+            - yellow
+            - lime
+            - green
+            - emerald
+            - teal
+            - cyan
+            - sky
+            - blue
+            - indigo
+            - violet
+            - purple
+            - fuchsia
+            - pink
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        kind:
+          description: Which records the tag is for; each kind has a list of its own
+          enum:
+            - device
+            - device_model
+            - manufacturer
+          type: string
+        name:
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+        usageCount:
+          description: How many records carry the tag
+          format: int64
+          type: integer
+      required:
+        - id
+        - kind
+        - name
+        - color
+        - usageCount
+        - createdAt
+        - updatedAt
+      type: object
     UpdateAccountInputBody:
       additionalProperties: false
       properties:
@@ -1834,6 +2002,11 @@ components:
           format: int32
           minimum: 1
           type: integer
+        tagIds:
+          description: The model's tags, replacing the ones it has; leave it out to keep them
+          items:
+            type: string
+          type: array
         variant:
           description: A hardware revision or variant sold under the same name, such as rev 2
           type: string
@@ -1907,6 +2080,11 @@ components:
           type: string
         serialNumber:
           type: string
+        tagIds:
+          description: The device's tags, replacing the ones it has; leave it out to keep them
+          items:
+            type: string
+          type: array
       required:
         - code
         - name
@@ -2125,6 +2303,43 @@ components:
           type: string
       required:
         - status
+      type: object
+    UpdateTagRequest:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/UpdateTagRequest.json
+          format: uri
+          readOnly: true
+          type: string
+        color:
+          enum:
+            - gray
+            - red
+            - orange
+            - amber
+            - yellow
+            - lime
+            - green
+            - emerald
+            - teal
+            - cyan
+            - sky
+            - blue
+            - indigo
+            - violet
+            - purple
+            - fuchsia
+            - pink
+          type: string
+        name:
+          minLength: 1
+          type: string
+      required:
+        - name
+        - color
       type: object
     UpdateUserInputBody:
       additionalProperties: false
@@ -3176,6 +3391,15 @@ paths:
               - embedded
               - other
             type: string
+        - description: Only return models with at least one of these tags.
+          explode: false
+          in: query
+          name: tagId
+          schema:
+            description: Only return models with at least one of these tags.
+            items:
+              type: string
+            type: array
       responses:
         "200":
           content:
@@ -3437,6 +3661,15 @@ paths:
               - placed
               - unplaced
             type: string
+        - description: Only return devices with at least one of these tags.
+          explode: false
+          in: query
+          name: tagId
+          schema:
+            description: Only return devices with at least one of these tags.
+            items:
+              type: string
+            type: array
       responses:
         "200":
           content:
@@ -4166,6 +4399,16 @@ paths:
   /api/manufacturers:
     get:
       operationId: list-manufacturers
+      parameters:
+        - description: Only return manufacturers with at least one of these tags.
+          explode: false
+          in: query
+          name: tagId
+          schema:
+            description: Only return manufacturers with at least one of these tags.
+            items:
+              type: string
+            type: array
       responses:
         "200":
           content:
@@ -4645,4 +4888,126 @@ paths:
       summary: Updates the status of the room with the provided id
       tags:
         - rooms
+  /api/tags:
+    get:
+      operationId: list-tags
+      parameters:
+        - explode: false
+          in: query
+          name: kind
+          required: true
+          schema:
+            enum:
+              - device
+              - device_model
+              - manufacturer
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/TagResponse"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Returns the tags of one kind of record
+      tags:
+        - tags
+    post:
+      description: A name already taken within the kind, in any case, is refused with 409 and the existing tag's id.
+      operationId: create-tag
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTagRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagResponse"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Creates a tag
+      tags:
+        - tags
+  /api/tags/{id}:
+    delete:
+      description: The tag is taken off every record that carries it; the records stay.
+      operationId: delete-tag
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Deletes the tag with the provided id
+      tags:
+        - tags
+    put:
+      description: The kind of a tag never changes.
+      operationId: update-tag
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTagRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - session: []
+        - apiKey: []
+      summary: Renames or recolours the tag with the provided id
+      tags:
+        - tags
 

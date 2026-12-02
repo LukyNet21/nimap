@@ -8,6 +8,7 @@ import { SelectField } from '#/components/form/select-field'
 import { StatusField } from '#/components/form/status-field'
 import { NumberField } from '#/components/form/number-field'
 import { TextField } from '#/components/form/text-field'
+import { TagsField } from '#/components/form/tags-field'
 import { TextareaField } from '#/components/form/textarea-field'
 import { useMountingOptions, usePoeStandardOptions } from '#/lib/device-models'
 import { websiteSchema } from '#/lib/website'
@@ -58,7 +59,7 @@ export function DeviceModelForm({
   intro?: ReactNode
   onSubmit: (values: DeviceModelFormValues) => Promise<void>
 }) {
-  const { t } = useTranslation(['deviceModels', 'common'])
+  const { t } = useTranslation(['deviceModels', 'common', 'tags'])
   const mountingOptions = useMountingOptions()
   const standardOptions = usePoeStandardOptions().map(([value, label]) => ({
     value,
@@ -266,6 +267,15 @@ export function DeviceModelForm({
                     placeholder={t('form.notesPlaceholder')}
                     rows={4}
                   />
+                )}
+              />
+            </FormSection>
+
+            <FormSection title={t('tags:label')}>
+              <form.Field
+                name="tagIds"
+                children={(field) => (
+                  <TagsField field={field} kind="device_model" hideLabel />
                 )}
               />
             </FormSection>

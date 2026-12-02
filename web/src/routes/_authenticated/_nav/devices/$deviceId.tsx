@@ -19,6 +19,7 @@ import { DeviceTypeIcon } from '#/components/device-type-icon'
 import { LifecycleStatusSelect } from '#/components/lifecycle-status-select'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
 import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
+import { TagList } from '#/components/tag-badge'
 import { TabsContent } from '#/components/ui/tabs'
 import {
   AlertDialog,
@@ -260,6 +261,7 @@ function ViewDevice() {
               ) : (
                 <span>{t('detail.noModel')}</span>
               )}
+              <TagList tags={device.tags} kind="device" />
             </>
           }
           tabs={

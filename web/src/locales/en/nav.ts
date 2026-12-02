@@ -6,6 +6,7 @@ export default {
   devices: 'Devices',
   manufacturers: 'Manufacturers',
   deviceModels: 'Device models',
+  tags: 'Tags',
   commandPalette: 'Command palette',
   account: 'Account',
   manageUsers: 'Manage users',

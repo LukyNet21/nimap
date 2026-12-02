@@ -120,6 +120,12 @@ var wantPolicy = map[string]policy{
 	"create-manufacturer": {permission: auth.WriteRecords},
 	"update-manufacturer": {permission: auth.WriteRecords},
 	"delete-manufacturer": {permission: auth.WriteRecords},
+
+	// tags
+	"list-tags":  {permission: auth.ReadRecords},
+	"create-tag": {permission: auth.WriteRecords},
+	"update-tag": {permission: auth.WriteRecords},
+	"delete-tag": {permission: auth.WriteRecords},
 }
 
 func TestEveryOperationIsGuarded(t *testing.T) {

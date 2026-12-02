@@ -219,6 +219,15 @@ WHERE dm.status::text = ANY($1::text[])
     $4::mounting_type IS NULL
     OR dm.mounting = $4::mounting_type
   )
+  AND (
+    $5::uuid[] IS NULL
+    OR EXISTS (
+      SELECT 1
+      FROM device_model_tags dmt
+      WHERE dmt.device_model_id = dm.id
+        AND dmt.tag_id = ANY($5::uuid[])
+    )
+  )
 ORDER BY lower(m.name), lower(coalesce(dm.display_name, dm.name)), lower(coalesce(dm.variant, ''))
 `
 
@@ -227,6 +236,7 @@ type ListDeviceModelsParams struct {
 	DeviceTypeID   *uuid.UUID
 	ManufacturerID *uuid.UUID
 	Mounting       NullMountingType
+	TagIds         []uuid.UUID
 }
 
 type ListDeviceModelsRow struct {
@@ -241,6 +251,7 @@ func (q *Queries) ListDeviceModels(ctx context.Context, arg ListDeviceModelsPara
 		arg.DeviceTypeID,
 		arg.ManufacturerID,
 		arg.Mounting,
+		arg.TagIds,
 	)
 	if err != nil {
 		return nil, err

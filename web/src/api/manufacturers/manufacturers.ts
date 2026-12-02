@@ -25,6 +25,7 @@ import type {
 
 import type {
   ErrorModel,
+  ListManufacturersParams,
   ManufacturerRequest,
   ManufacturerResponse
 } from '../model';
@@ -101,20 +102,27 @@ export type listManufacturersResponseError = (listManufacturersResponseDefault) 
 
 export type listManufacturersResponse = (listManufacturersResponseSuccess | listManufacturersResponseError)
 
-export const getListManufacturersUrl = () => {
+export const getListManufacturersUrl = (params?: ListManufacturersParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/manufacturers`
+  return stringifiedParams.length > 0 ? `/api/manufacturers?${stringifiedParams}` : `/api/manufacturers`
 }
 
 /**
  * @summary Returns all manufacturers
  */
-export const listManufacturers = async ( options?: RequestInit): Promise<listManufacturersResponse> => {
+export const listManufacturers = async (params?: ListManufacturersParams, options?: RequestInit): Promise<listManufacturersResponse> => {
 
-  const res = await fetch(getListManufacturersUrl(),
+  const res = await fetch(getListManufacturersUrl(params),
   {
     ...options,
     method: 'GET'
@@ -134,23 +142,23 @@ export const listManufacturers = async ( options?: RequestInit): Promise<listMan
 
 
 
-export const getListManufacturersQueryKey = () => {
+export const getListManufacturersQueryKey = (params?: ListManufacturersParams,) => {
     return [
-    `/api/manufacturers`
+    `/api/manufacturers`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListManufacturersQueryOptions = <TData = Awaited<ReturnType<typeof listManufacturers>>, TError = ErrorModel>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>>, fetch?: RequestInit}
+export const getListManufacturersQueryOptions = <TData = Awaited<ReturnType<typeof listManufacturers>>, TError = ErrorModel>(params?: ListManufacturersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListManufacturersQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListManufacturersQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listManufacturers>>> = ({ signal }) => listManufacturers({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listManufacturers>>> = ({ signal }) => listManufacturers(params, { signal, ...fetchOptions });
 
 
 
@@ -164,7 +172,7 @@ export type ListManufacturersQueryError = ErrorModel
 
 
 export function useListManufacturers<TData = Awaited<ReturnType<typeof listManufacturers>>, TError = ErrorModel>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>> & Pick<
+ params: undefined |  ListManufacturersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listManufacturers>>,
           TError,
@@ -174,7 +182,7 @@ export function useListManufacturers<TData = Awaited<ReturnType<typeof listManuf
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListManufacturers<TData = Awaited<ReturnType<typeof listManufacturers>>, TError = ErrorModel>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>> & Pick<
+ params?: ListManufacturersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listManufacturers>>,
           TError,
@@ -184,7 +192,7 @@ export function useListManufacturers<TData = Awaited<ReturnType<typeof listManuf
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListManufacturers<TData = Awaited<ReturnType<typeof listManufacturers>>, TError = ErrorModel>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>>, fetch?: RequestInit}
+ params?: ListManufacturersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -192,11 +200,11 @@ export function useListManufacturers<TData = Awaited<ReturnType<typeof listManuf
  */
 
 export function useListManufacturers<TData = Awaited<ReturnType<typeof listManufacturers>>, TError = ErrorModel>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>>, fetch?: RequestInit}
+ params?: ListManufacturersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManufacturers>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListManufacturersQueryOptions(options)
+  const queryOptions = getListManufacturersQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

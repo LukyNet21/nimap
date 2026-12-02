@@ -9,6 +9,7 @@ import type { DevicePlacementResponse } from './devicePlacementResponse.ts';
 import type { DeviceResponseStatus } from './deviceResponseStatus.ts';
 import type { DeviceTypeResponse } from './deviceTypeResponse.ts';
 import type { ManufacturerRef } from './manufacturerRef.ts';
+import type { TagRef } from './tagRef.ts';
 
 export interface DeviceResponse {
   /** A URL to the JSON Schema for this object. */
@@ -34,5 +35,7 @@ export interface DeviceResponse {
   placement?: DevicePlacementResponse;
   serialNumber?: string;
   status: DeviceResponseStatus;
+  /** The device's tags, by name */
+  tags: TagRef[];
   updatedAt: string;
 }

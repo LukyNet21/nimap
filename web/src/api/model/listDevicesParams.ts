@@ -40,4 +40,8 @@ buildingId?: string;
  * Only return devices that are placed somewhere, or only those that are not.
  */
 placement?: ListDevicesPlacement;
+/**
+ * Only return devices with at least one of these tags.
+ */
+tagId?: string[];
 };

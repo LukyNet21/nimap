@@ -16,6 +16,7 @@ import locations from './locations'
 import floors from './floors'
 import floorPlans from './floorPlans'
 import rooms from './rooms'
+import tags from './tags'
 
 export default {
   common,
@@ -34,4 +35,5 @@ export default {
   floors,
   floorPlans,
   rooms,
+  tags,
 } satisfies Translation<typeof en>

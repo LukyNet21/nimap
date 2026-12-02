@@ -24,4 +24,8 @@ manufacturerId?: string;
  * Only return models mounted this way. Omit it to list models however they are mounted.
  */
 mounting?: ListDeviceModelsMounting;
+/**
+ * Only return models with at least one of these tags.
+ */
+tagId?: string[];
 };

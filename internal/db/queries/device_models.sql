@@ -29,6 +29,15 @@ WHERE dm.status::text = ANY(sqlc.arg(statuses)::text[])
     sqlc.narg(mounting)::mounting_type IS NULL
     OR dm.mounting = sqlc.narg(mounting)::mounting_type
   )
+  AND (
+    sqlc.narg(tag_ids)::uuid[] IS NULL
+    OR EXISTS (
+      SELECT 1
+      FROM device_model_tags dmt
+      WHERE dmt.device_model_id = dm.id
+        AND dmt.tag_id = ANY(sqlc.narg(tag_ids)::uuid[])
+    )
+  )
 ORDER BY lower(m.name), lower(coalesce(dm.display_name, dm.name)), lower(coalesce(dm.variant, ''));
 
 -- name: CreateDeviceModel :one

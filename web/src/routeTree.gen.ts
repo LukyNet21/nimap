@@ -44,6 +44,7 @@ import { Route as AuthenticatedNavDevicesManufacturersNewRouteImport } from './r
 import { Route as AuthenticatedNavDevicesModelsIndexRouteImport } from './routes/_authenticated/_nav/devices/models.index'
 import { Route as AuthenticatedNavDevicesModelsModelIdRouteImport } from './routes/_authenticated/_nav/devices/models.$modelId'
 import { Route as AuthenticatedNavDevicesModelsNewRouteImport } from './routes/_authenticated/_nav/devices/models.new'
+import { Route as AuthenticatedNavDevicesTagsIndexRouteImport } from './routes/_authenticated/_nav/devices/tags.index'
 import { Route as AuthenticatedFloorFloorsFloorIdDevicesNewRouteImport } from './routes/_authenticated/_floor/floors.$floorId_.devices.new'
 import { Route as AuthenticatedFloorFloorsFloorIdPlansVersionIdRouteImport } from './routes/_authenticated/_floor/floors.$floorId_.plans.$versionId'
 import { Route as AuthenticatedFloorFloorsFloorIdPlansNewRouteImport } from './routes/_authenticated/_floor/floors.$floorId_.plans.new'
@@ -251,6 +252,12 @@ const AuthenticatedNavDevicesModelsNewRoute =
     path: '/devices/models/new',
     getParentRoute: () => AuthenticatedNavRoute,
   } as any)
+const AuthenticatedNavDevicesTagsIndexRoute =
+  AuthenticatedNavDevicesTagsIndexRouteImport.update({
+    id: '/devices/tags/',
+    path: '/devices/tags/',
+    getParentRoute: () => AuthenticatedNavRoute,
+  } as any)
 const AuthenticatedFloorFloorsFloorIdDevicesNewRoute =
   AuthenticatedFloorFloorsFloorIdDevicesNewRouteImport.update({
     id: '/floors/$floorId_/devices/new',
@@ -326,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/admin/users/': typeof AuthenticatedNavAdminUsersIndexRoute
   '/devices/manufacturers/': typeof AuthenticatedNavDevicesManufacturersIndexRoute
   '/devices/models/': typeof AuthenticatedNavDevicesModelsIndexRoute
+  '/devices/tags/': typeof AuthenticatedNavDevicesTagsIndexRoute
   '/floors/$floorId/devices/new': typeof AuthenticatedFloorFloorsFloorIdDevicesNewRoute
   '/floors/$floorId/plans/$versionId': typeof AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute
   '/floors/$floorId/plans/new': typeof AuthenticatedFloorFloorsFloorIdPlansNewRoute
@@ -364,6 +372,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AuthenticatedNavAdminUsersIndexRoute
   '/devices/manufacturers': typeof AuthenticatedNavDevicesManufacturersIndexRoute
   '/devices/models': typeof AuthenticatedNavDevicesModelsIndexRoute
+  '/devices/tags': typeof AuthenticatedNavDevicesTagsIndexRoute
   '/floors/$floorId/devices/new': typeof AuthenticatedFloorFloorsFloorIdDevicesNewRoute
   '/floors/$floorId/plans/$versionId': typeof AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute
   '/floors/$floorId/plans/new': typeof AuthenticatedFloorFloorsFloorIdPlansNewRoute
@@ -409,6 +418,7 @@ export interface FileRoutesById {
   '/_authenticated/_nav/admin/users/': typeof AuthenticatedNavAdminUsersIndexRoute
   '/_authenticated/_nav/devices/manufacturers/': typeof AuthenticatedNavDevicesManufacturersIndexRoute
   '/_authenticated/_nav/devices/models/': typeof AuthenticatedNavDevicesModelsIndexRoute
+  '/_authenticated/_nav/devices/tags/': typeof AuthenticatedNavDevicesTagsIndexRoute
   '/_authenticated/_floor/floors/$floorId_/devices/new': typeof AuthenticatedFloorFloorsFloorIdDevicesNewRoute
   '/_authenticated/_floor/floors/$floorId_/plans/$versionId': typeof AuthenticatedFloorFloorsFloorIdPlansVersionIdRoute
   '/_authenticated/_floor/floors/$floorId_/plans/new': typeof AuthenticatedFloorFloorsFloorIdPlansNewRoute
@@ -451,6 +461,7 @@ export interface FileRouteTypes {
     | '/admin/users/'
     | '/devices/manufacturers/'
     | '/devices/models/'
+    | '/devices/tags/'
     | '/floors/$floorId/devices/new'
     | '/floors/$floorId/plans/$versionId'
     | '/floors/$floorId/plans/new'
@@ -489,6 +500,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/devices/manufacturers'
     | '/devices/models'
+    | '/devices/tags'
     | '/floors/$floorId/devices/new'
     | '/floors/$floorId/plans/$versionId'
     | '/floors/$floorId/plans/new'
@@ -533,6 +545,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_nav/admin/users/'
     | '/_authenticated/_nav/devices/manufacturers/'
     | '/_authenticated/_nav/devices/models/'
+    | '/_authenticated/_nav/devices/tags/'
     | '/_authenticated/_floor/floors/$floorId_/devices/new'
     | '/_authenticated/_floor/floors/$floorId_/plans/$versionId'
     | '/_authenticated/_floor/floors/$floorId_/plans/new'
@@ -794,6 +807,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNavDevicesModelsNewRouteImport
       parentRoute: typeof AuthenticatedNavRoute
     }
+    '/_authenticated/_nav/devices/tags/': {
+      id: '/_authenticated/_nav/devices/tags/'
+      path: '/devices/tags'
+      fullPath: '/devices/tags/'
+      preLoaderRoute: typeof AuthenticatedNavDevicesTagsIndexRouteImport
+      parentRoute: typeof AuthenticatedNavRoute
+    }
     '/_authenticated/_floor/floors/$floorId_/devices/new': {
       id: '/_authenticated/_floor/floors/$floorId_/devices/new'
       path: '/floors/$floorId/devices/new'
@@ -969,6 +989,7 @@ interface AuthenticatedNavRouteChildren {
   AuthenticatedNavDevicesModelsNewRoute: typeof AuthenticatedNavDevicesModelsNewRoute
   AuthenticatedNavDevicesManufacturersIndexRoute: typeof AuthenticatedNavDevicesManufacturersIndexRoute
   AuthenticatedNavDevicesModelsIndexRoute: typeof AuthenticatedNavDevicesModelsIndexRoute
+  AuthenticatedNavDevicesTagsIndexRoute: typeof AuthenticatedNavDevicesTagsIndexRoute
   AuthenticatedNavDevicesManufacturersManufacturerIdEditRoute: typeof AuthenticatedNavDevicesManufacturersManufacturerIdEditRoute
   AuthenticatedNavDevicesModelsModelIdEditRoute: typeof AuthenticatedNavDevicesModelsModelIdEditRoute
 }
@@ -992,6 +1013,7 @@ const AuthenticatedNavRouteChildren: AuthenticatedNavRouteChildren = {
     AuthenticatedNavDevicesManufacturersIndexRoute,
   AuthenticatedNavDevicesModelsIndexRoute:
     AuthenticatedNavDevicesModelsIndexRoute,
+  AuthenticatedNavDevicesTagsIndexRoute: AuthenticatedNavDevicesTagsIndexRoute,
   AuthenticatedNavDevicesManufacturersManufacturerIdEditRoute:
     AuthenticatedNavDevicesManufacturersManufacturerIdEditRoute,
   AuthenticatedNavDevicesModelsModelIdEditRoute:

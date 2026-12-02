@@ -50,6 +50,8 @@ export interface CreateDeviceModelRequest {
   /** @minimum 1 */
   rackUnits?: number;
   status: CreateDeviceModelRequestStatus;
+  /** Device model tags to put on the model */
+  tagIds?: string[];
   /** A hardware revision or variant sold under the same name, such as rev 2 */
   variant?: string;
   /** The model's page on the manufacturer's site */

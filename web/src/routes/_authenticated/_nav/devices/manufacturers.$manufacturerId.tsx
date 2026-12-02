@@ -16,6 +16,7 @@ import {
 import { DeviceTypeIcon } from '#/components/device-type-icon'
 import { LifecycleBadge } from '#/components/lifecycle-badge'
 import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
+import { TagList } from '#/components/tag-badge'
 import { RelatedLink, RelatedList } from '#/components/related-list'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
 import {
@@ -145,6 +146,11 @@ function ViewManufacturer() {
           title={manufacturer.name}
           back={<Link to="/devices/manufacturers" />}
           backLabel={t('detail.back')}
+          summary={
+            manufacturer.tags?.length ? (
+              <TagList tags={manufacturer.tags} kind="manufacturer" />
+            ) : undefined
+          }
           action={
             canWrite && (
               <>

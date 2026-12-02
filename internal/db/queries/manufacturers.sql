@@ -18,6 +18,13 @@ SELECT
   created_at,
   updated_at
 FROM manufacturers
+WHERE sqlc.narg(tag_ids)::uuid[] IS NULL
+  OR EXISTS (
+    SELECT 1
+    FROM manufacturer_tags mt
+    WHERE mt.manufacturer_id = manufacturers.id
+      AND mt.tag_id = ANY(sqlc.narg(tag_ids)::uuid[])
+  )
 ORDER BY lower(name);
 
 -- name: CreateManufacturer :one

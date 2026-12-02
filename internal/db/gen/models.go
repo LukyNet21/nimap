@@ -679,6 +679,136 @@ func AllPoeStandardValues() []PoeStandard {
 	}
 }
 
+type TagColor string
+
+const (
+	TagColorGray    TagColor = "gray"
+	TagColorRed     TagColor = "red"
+	TagColorOrange  TagColor = "orange"
+	TagColorAmber   TagColor = "amber"
+	TagColorYellow  TagColor = "yellow"
+	TagColorLime    TagColor = "lime"
+	TagColorGreen   TagColor = "green"
+	TagColorEmerald TagColor = "emerald"
+	TagColorTeal    TagColor = "teal"
+	TagColorCyan    TagColor = "cyan"
+	TagColorSky     TagColor = "sky"
+	TagColorBlue    TagColor = "blue"
+	TagColorIndigo  TagColor = "indigo"
+	TagColorViolet  TagColor = "violet"
+	TagColorPurple  TagColor = "purple"
+	TagColorFuchsia TagColor = "fuchsia"
+	TagColorPink    TagColor = "pink"
+)
+
+func (e *TagColor) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TagColor(s)
+	case string:
+		*e = TagColor(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TagColor: %T", src)
+	}
+	return nil
+}
+
+type NullTagColor struct {
+	TagColor TagColor
+	Valid    bool // Valid is true if TagColor is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTagColor) Scan(value interface{}) error {
+	if value == nil {
+		ns.TagColor, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TagColor.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTagColor) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TagColor), nil
+}
+
+func AllTagColorValues() []TagColor {
+	return []TagColor{
+		TagColorGray,
+		TagColorRed,
+		TagColorOrange,
+		TagColorAmber,
+		TagColorYellow,
+		TagColorLime,
+		TagColorGreen,
+		TagColorEmerald,
+		TagColorTeal,
+		TagColorCyan,
+		TagColorSky,
+		TagColorBlue,
+		TagColorIndigo,
+		TagColorViolet,
+		TagColorPurple,
+		TagColorFuchsia,
+		TagColorPink,
+	}
+}
+
+type TagKind string
+
+const (
+	TagKindDevice       TagKind = "device"
+	TagKindDeviceModel  TagKind = "device_model"
+	TagKindManufacturer TagKind = "manufacturer"
+)
+
+func (e *TagKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TagKind(s)
+	case string:
+		*e = TagKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TagKind: %T", src)
+	}
+	return nil
+}
+
+type NullTagKind struct {
+	TagKind TagKind
+	Valid   bool // Valid is true if TagKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTagKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.TagKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TagKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTagKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TagKind), nil
+}
+
+func AllTagKindValues() []TagKind {
+	return []TagKind{
+		TagKindDevice,
+		TagKindDeviceModel,
+		TagKindManufacturer,
+	}
+}
+
 type Asset struct {
 	ID               uuid.UUID
 	StoragePath      string
@@ -816,6 +946,12 @@ type DeviceModel struct {
 	DisplayName    *string
 }
 
+type DeviceModelTag struct {
+	DeviceModelID uuid.UUID
+	TagID         uuid.UUID
+	TagKind       TagKind
+}
+
 type DevicePlacement struct {
 	ID        uuid.UUID
 	DeviceID  uuid.UUID
@@ -824,6 +960,12 @@ type DevicePlacement struct {
 	Position  interface{}
 	PlacedAt  time.Time
 	RemovedAt *time.Time
+}
+
+type DeviceTag struct {
+	DeviceID uuid.UUID
+	TagID    uuid.UUID
+	TagKind  TagKind
 }
 
 type DeviceType struct {
@@ -891,6 +1033,12 @@ type Manufacturer struct {
 	UpdatedAt time.Time
 }
 
+type ManufacturerTag struct {
+	ManufacturerID uuid.UUID
+	TagID          uuid.UUID
+	TagKind        TagKind
+}
+
 type Room struct {
 	ID          uuid.UUID
 	FloorID     uuid.UUID
@@ -912,6 +1060,15 @@ type RoomType struct {
 	Name      string
 	Icon      string
 	SortOrder int16
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Tag struct {
+	ID        uuid.UUID
+	Kind      TagKind
+	Name      string
+	Color     TagColor
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }

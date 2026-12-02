@@ -39,6 +39,8 @@ func TestEnumsMatchDatabase(t *testing.T) {
 	assertSameValues(t, "floor plan status", apitypes.FloorPlanStatuses, gen.AllFloorPlanStatusValues())
 	assertSameValues(t, "mounting type", apitypes.MountingTypes, gen.AllMountingTypeValues())
 	assertSameValues(t, "poe standard", apitypes.PoeStandards, gen.AllPoeStandardValues())
+	assertSameValues(t, "tag kind", apitypes.TagKinds, gen.AllTagKindValues())
+	assertSameValues(t, "tag color", apitypes.TagColors, gen.AllTagColorValues())
 	assertSameValues(t, "language", apitypes.Languages, gen.AllAuthLanguageValues())
 	assertSameValues(t, "date format", apitypes.DateFormats, gen.AllAuthDateFormatValues())
 	assertSameValues(t, "time format", apitypes.TimeFormats, gen.AllAuthTimeFormatValues())

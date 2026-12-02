@@ -3,6 +3,7 @@ import type { ManufacturerResponse } from '#/api/model'
 import { DetailColumn, DetailGrid } from '#/components/detail-list'
 import { FormActions } from '#/components/form/form-actions'
 import { TextField } from '#/components/form/text-field'
+import { TagsField } from '#/components/form/tags-field'
 import { TextareaField } from '#/components/form/textarea-field'
 import { FormSection } from '#/components/form-section'
 import { websiteSchema } from '#/lib/website'
@@ -14,12 +15,14 @@ export type ManufacturerFormValues = {
   name: string
   website: string
   notes: string
+  tagIds: string[]
 }
 
 export const emptyManufacturerValues: ManufacturerFormValues = {
   name: '',
   website: '',
   notes: '',
+  tagIds: [],
 }
 
 /** A saved manufacturer as the form's values, absent fields as empty text. */
@@ -30,6 +33,7 @@ export function manufacturerToValues(
     name: manufacturer.name,
     website: manufacturer.website ?? '',
     notes: manufacturer.notes ?? '',
+    tagIds: (manufacturer.tags ?? []).map((tag) => tag.id),
   }
 }
 
@@ -56,7 +60,7 @@ export function ManufacturerForm({
   cancel: ReactElement
   onSubmit: (values: ManufacturerFormValues) => Promise<void>
 }) {
-  const { t } = useTranslation('manufacturers')
+  const { t } = useTranslation(['manufacturers', 'tags'])
 
   const form = useForm({
     defaultValues,
@@ -118,6 +122,15 @@ export function ManufacturerForm({
                     placeholder={t('fields.notesPlaceholder')}
                     rows={6}
                   />
+                )}
+              />
+            </FormSection>
+
+            <FormSection title={t('tags:label')}>
+              <form.Field
+                name="tagIds"
+                children={(field) => (
+                  <TagsField field={field} kind="manufacturer" hideLabel />
                 )}
               />
             </FormSection>

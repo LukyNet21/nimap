@@ -10,6 +10,7 @@ import type { DeviceModelResponsePoeOutStandard } from './deviceModelResponsePoe
 import type { DeviceModelResponseStatus } from './deviceModelResponseStatus.ts';
 import type { DeviceTypeResponse } from './deviceTypeResponse.ts';
 import type { ManufacturerResponse } from './manufacturerResponse.ts';
+import type { TagRef } from './tagRef.ts';
 
 export interface DeviceModelResponse {
   /** A URL to the JSON Schema for this object. */
@@ -44,6 +45,8 @@ export interface DeviceModelResponse {
   powerWattsMax?: number;
   rackUnits?: number;
   status: DeviceModelResponseStatus;
+  /** The model's tags, by name */
+  tags: TagRef[];
   updatedAt: string;
   /** A hardware revision or variant sold under the same name, such as rev 2 */
   variant?: string;

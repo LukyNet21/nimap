@@ -16,6 +16,8 @@ import { FilterSelect } from '#/components/filter-select'
 import { LifecycleBadge } from '#/components/lifecycle-badge'
 import { Panel } from '#/components/panel'
 import { StatusFilter } from '#/components/status-filter'
+import { TagList } from '#/components/tag-badge'
+import { TagFilter } from '#/components/tag-filter'
 import { Button } from '#/components/ui/button'
 import { useCan } from '#/lib/auth'
 import {
@@ -52,6 +54,7 @@ const searchSchema = zod.object({
   deviceTypeId: zod.string().optional().catch(undefined),
   manufacturerId: zod.string().optional().catch(undefined),
   mounting: zod.enum(DeviceModelResponseMounting).optional().catch(undefined),
+  tagId: zod.array(zod.string()).min(1).optional().catch(undefined),
 })
 
 type ModelListSearch = zod.infer<typeof searchSchema>
@@ -68,7 +71,7 @@ const columnHelper = createColumnHelper<
 
 // Built in a hook so the headers follow the interface language.
 function useColumns() {
-  const { t } = useTranslation(['deviceModels', 'common'])
+  const { t } = useTranslation(['deviceModels', 'common', 'tags'])
   const { formatFormFactor, formatPoe } = useDeviceModelFormatters()
 
   return useMemo(
@@ -109,6 +112,7 @@ function useColumns() {
               model.partNumber,
               model.manufacturer.name,
               model.deviceType.name,
+              ...model.tags.map((tag) => tag.name),
             ].some((text) => text?.toLowerCase().includes(needle))
           },
           cell: ({ row }) => (
@@ -168,6 +172,19 @@ function useColumns() {
           meta: { width: '6rem' },
           cell: ({ getValue }) => <MutedCell>{getValue()}</MutedCell>,
         }),
+        columnHelper.accessor(
+          (model) => model.tags.map((tag) => tag.name).join(', '),
+          {
+            id: 'tags',
+            header: ({ column }) => (
+              <DataTableColumnHeader column={column}>
+                {t('tags:label')}
+              </DataTableColumnHeader>
+            ),
+            sortFn: 'text',
+            cell: ({ row }) => <TagList tags={row.original.tags} />,
+          },
+        ),
         columnHelper.accessor('status', {
           header: ({ column }) => (
             <DataTableColumnHeader column={column}>
@@ -206,7 +223,7 @@ function AllDeviceModels() {
   const navigate = useNavigate()
   const search = Route.useSearch()
   const navigateSearch = Route.useNavigate()
-  const { deviceTypeId, manufacturerId, mounting } = search
+  const { deviceTypeId, manufacturerId, mounting, tagId } = search
   const statuses = search.status ?? DEFAULT_LIFECYCLE_STATUSES
 
   // Replacing rather than pushing: each pick is a refinement of the same view,
@@ -219,7 +236,7 @@ function AllDeviceModels() {
   }
 
   const { data: models, isPending } = useListDeviceModels(
-    { status: statuses, deviceTypeId, manufacturerId, mounting },
+    { status: statuses, deviceTypeId, manufacturerId, mounting, tagId },
     { query: { placeholderData: keepPreviousData } },
   )
   const { data: types } = useListDeviceTypes()
@@ -301,6 +318,11 @@ function AllDeviceModels() {
                 label,
               }))}
             />
+            <TagFilter
+              kind="device_model"
+              value={tagId}
+              onChange={(value) => setFilter({ tagId: value })}
+            />
             <StatusFilter
               value={statuses}
               onChange={(value) =>
@@ -312,7 +334,7 @@ function AllDeviceModels() {
           </>
         }
         onClearFilters={
-          deviceTypeId || manufacturerId || mounting || search.status
+          deviceTypeId || manufacturerId || mounting || tagId || search.status
             ? () =>
                 navigateSearch({
                   search: {},

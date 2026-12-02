@@ -85,6 +85,15 @@ WHERE d.status::text = ANY(sqlc.arg(statuses)::text[])
     sqlc.narg(placed)::bool IS NULL
     OR (p.id IS NOT NULL) = sqlc.narg(placed)::bool
   )
+  AND (
+    sqlc.narg(tag_ids)::uuid[] IS NULL
+    OR EXISTS (
+      SELECT 1
+      FROM device_tags dtg
+      WHERE dtg.device_id = d.id
+        AND dtg.tag_id = ANY(sqlc.narg(tag_ids)::uuid[])
+    )
+  )
 ORDER BY lower(d.code);
 
 -- name: AllocateDeviceCode :one

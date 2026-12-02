@@ -18,7 +18,8 @@ export const ListDevicesQueryParams = zod.object({
   "floorId": zod.string().optional().describe('Only return devices placed on this floor.'),
   "roomId": zod.string().optional().describe('Only return devices placed in this room.'),
   "buildingId": zod.string().optional().describe('Only return devices placed in this building.'),
-  "placement": zod.enum(['placed', 'unplaced']).optional().describe('Only return devices that are placed somewhere, or only those that are not.')
+  "placement": zod.enum(['placed', 'unplaced']).optional().describe('Only return devices that are placed somewhere, or only those that are not.'),
+  "tagId": zod.array(zod.string()).optional().describe('Only return devices with at least one of these tags.')
 })
 
 export const listDevicesResponsePlacementPositionCoordinatesMin = 2;
@@ -81,6 +82,11 @@ export const ListDevicesResponseItem = zod.object({
 }).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The device\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
 export const ListDevicesResponse = zod.array(ListDevicesResponseItem)
@@ -103,7 +109,8 @@ export const CreateDeviceBody = zod.object({
   "notes": zod.string().optional(),
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
   "serialNumber": zod.string().optional(),
-  "status": zod.enum(['planned', 'active', 'decommissioned', 'archived'])
+  "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tagIds": zod.array(zod.string()).optional().describe('Device tags to put on the device')
 })
 
 export const createDeviceResponsePlacementPositionCoordinatesMin = 2;
@@ -166,6 +173,11 @@ export const CreateDeviceResponse = zod.object({
 }).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The device\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
 
@@ -246,6 +258,11 @@ export const GetDeviceResponse = zod.object({
 }).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The device\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
 
@@ -270,7 +287,8 @@ export const UpdateDeviceBody = zod.object({
   "name": zod.string().min(1),
   "notes": zod.string().optional(),
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
-  "serialNumber": zod.string().optional()
+  "serialNumber": zod.string().optional(),
+  "tagIds": zod.array(zod.string()).optional().describe('The device\'s tags, replacing the ones it has; leave it out to keep them')
 })
 
 export const updateDeviceResponsePlacementPositionCoordinatesMin = 2;
@@ -333,6 +351,11 @@ export const UpdateDeviceResponse = zod.object({
 }).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The device\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
 
@@ -429,6 +452,11 @@ export const SetDevicePlacementResponse = zod.object({
 }).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The device\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
 
@@ -541,6 +569,11 @@ export const UpdateDeviceStatusResponse = zod.object({
 }).optional().describe('Where the device is now; a device that is not placed anywhere has none'),
   "serialNumber": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The device\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
 

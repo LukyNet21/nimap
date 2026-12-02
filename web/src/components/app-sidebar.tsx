@@ -9,6 +9,7 @@ import {
   Map,
   Router,
   Server,
+  Tag,
 } from 'lucide-react'
 
 import { CommandPalette } from '@/components/command-palette'
@@ -60,9 +61,9 @@ const navMain = [
     icon: Router,
     children: [
       {
-        title: 'manufacturers',
-        to: '/devices/manufacturers',
-        icon: Factory,
+        title: 'devices',
+        to: '/devices',
+        icon: Server,
       },
       {
         title: 'deviceModels',
@@ -70,9 +71,14 @@ const navMain = [
         icon: Boxes,
       },
       {
-        title: 'devices',
-        to: '/devices',
-        icon: Server,
+        title: 'manufacturers',
+        to: '/devices/manufacturers',
+        icon: Factory,
+      },
+      {
+        title: 'tags',
+        to: '/devices/tags',
+        icon: Tag,
       },
     ],
   },

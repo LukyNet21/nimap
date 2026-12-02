@@ -48,6 +48,8 @@ export interface UpdateDeviceModelRequest {
   powerWattsMax?: number;
   /** @minimum 1 */
   rackUnits?: number;
+  /** The model's tags, replacing the ones it has; leave it out to keep them */
+  tagIds?: string[];
   /** A hardware revision or variant sold under the same name, such as rev 2 */
   variant?: string;
   /** The model's page on the manufacturer's site */

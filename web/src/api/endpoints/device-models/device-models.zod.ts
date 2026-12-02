@@ -14,7 +14,8 @@ export const ListDeviceModelsQueryParams = zod.object({
   "status": zod.array(zod.enum(['planned', 'active', 'decommissioned', 'archived'])).optional().describe('Lifecycle statuses to include. Defaults to planned and active, which keeps models that are no longer available\/used out of the default lists without hiding them from a direct lookup.'),
   "deviceTypeId": zod.string().optional().describe('Only return models of this device type. Omit it to list models of every type.'),
   "manufacturerId": zod.string().optional().describe('Only return models made by this manufacturer. Omit it to list models of every manufacturer.'),
-  "mounting": zod.enum(['rack', 'wall', 'desktop', 'din_rail', 'ceiling', 'pole', 'embedded', 'other']).optional().describe('Only return models mounted this way. Omit it to list models however they are mounted.')
+  "mounting": zod.enum(['rack', 'wall', 'desktop', 'din_rail', 'ceiling', 'pole', 'embedded', 'other']).optional().describe('Only return models mounted this way. Omit it to list models however they are mounted.'),
+  "tagId": zod.array(zod.string()).optional().describe('Only return models with at least one of these tags.')
 })
 
 export const ListDeviceModelsResponseItem = zod.object({
@@ -42,6 +43,11 @@ export const ListDeviceModelsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "notes": zod.string().optional(),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),
@@ -57,6 +63,11 @@ export const ListDeviceModelsResponseItem = zod.object({
   "powerWattsMax": zod.int().optional().describe('Maximum power draw in watts'),
   "rackUnits": zod.int().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The model\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "variant": zod.string().optional().describe('A hardware revision or variant sold under the same name, such as rev 2'),
   "website": zod.string().optional().describe('The model\'s page on the manufacturer\'s site'),
@@ -96,6 +107,7 @@ export const CreateDeviceModelBody = zod.object({
   "powerWattsMax": zod.int().min(1).optional().describe('Maximum power draw in watts'),
   "rackUnits": zod.int().min(1).optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tagIds": zod.array(zod.string()).optional().describe('Device model tags to put on the model'),
   "variant": zod.string().optional().describe('A hardware revision or variant sold under the same name, such as rev 2'),
   "website": zod.string().optional().describe('The model\'s page on the manufacturer\'s site'),
   "widthMm": zod.int().min(1).optional()
@@ -126,6 +138,11 @@ export const CreateDeviceModelResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "notes": zod.string().optional(),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),
@@ -141,6 +158,11 @@ export const CreateDeviceModelResponse = zod.object({
   "powerWattsMax": zod.int().optional().describe('Maximum power draw in watts'),
   "rackUnits": zod.int().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The model\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "variant": zod.string().optional().describe('A hardware revision or variant sold under the same name, such as rev 2'),
   "website": zod.string().optional().describe('The model\'s page on the manufacturer\'s site'),
@@ -189,6 +211,11 @@ export const GetDeviceModelResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "notes": zod.string().optional(),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),
@@ -204,6 +231,11 @@ export const GetDeviceModelResponse = zod.object({
   "powerWattsMax": zod.int().optional().describe('Maximum power draw in watts'),
   "rackUnits": zod.int().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The model\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "variant": zod.string().optional().describe('A hardware revision or variant sold under the same name, such as rev 2'),
   "website": zod.string().optional().describe('The model\'s page on the manufacturer\'s site'),
@@ -245,6 +277,7 @@ export const UpdateDeviceModelBody = zod.object({
   "poeOutStandard": zod.enum(['af', 'at', 'bt', 'passive']).optional().describe('The highest PoE standard the model supplies; only with poeOut'),
   "powerWattsMax": zod.int().min(1).optional().describe('Maximum power draw in watts'),
   "rackUnits": zod.int().min(1).optional(),
+  "tagIds": zod.array(zod.string()).optional().describe('The model\'s tags, replacing the ones it has; leave it out to keep them'),
   "variant": zod.string().optional().describe('A hardware revision or variant sold under the same name, such as rev 2'),
   "website": zod.string().optional().describe('The model\'s page on the manufacturer\'s site'),
   "widthMm": zod.int().min(1).optional()
@@ -275,6 +308,11 @@ export const UpdateDeviceModelResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "notes": zod.string().optional(),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),
@@ -290,6 +328,11 @@ export const UpdateDeviceModelResponse = zod.object({
   "powerWattsMax": zod.int().optional().describe('Maximum power draw in watts'),
   "rackUnits": zod.int().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The model\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "variant": zod.string().optional().describe('A hardware revision or variant sold under the same name, such as rev 2'),
   "website": zod.string().optional().describe('The model\'s page on the manufacturer\'s site'),
@@ -332,6 +375,11 @@ export const UpdateDeviceModelStatusResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "notes": zod.string().optional(),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),
@@ -347,6 +395,11 @@ export const UpdateDeviceModelStatusResponse = zod.object({
   "powerWattsMax": zod.int().optional().describe('Maximum power draw in watts'),
   "rackUnits": zod.int().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived']),
+  "tags": zod.array(zod.object({
+  "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
+  "id": zod.string(),
+  "name": zod.string()
+})).describe('The model\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "variant": zod.string().optional().describe('A hardware revision or variant sold under the same name, such as rev 2'),
   "website": zod.string().optional().describe('The model\'s page on the manufacturer\'s site'),

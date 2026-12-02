@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/nimap-dev/nimap/internal/auth"
 	"github.com/nimap-dev/nimap/internal/db/gen"
@@ -42,6 +43,7 @@ type DeviceModelResponse struct {
 	EndOfSupport   *apitypes.Date           `json:"endOfSupport,omitempty" doc:"The day the manufacturer stops supporting the model (EOL); not before endOfSale"`
 	Notes          *string                  `json:"notes,omitempty"`
 	Status         apitypes.LifecycleStatus `json:"status"`
+	Tags           []TagRef                 `json:"tags" doc:"The model's tags, by name"`
 	CreatedAt      time.Time                `json:"createdAt"`
 	UpdatedAt      time.Time                `json:"updatedAt"`
 }
@@ -55,6 +57,7 @@ type ListDeviceModelsInput struct {
 	DeviceTypeID   uuid.UUID                  `query:"deviceTypeId" doc:"Only return models of this device type. Omit it to list models of every type."`
 	ManufacturerID uuid.UUID                  `query:"manufacturerId" doc:"Only return models made by this manufacturer. Omit it to list models of every manufacturer."`
 	Mounting       apitypes.MountingType      `query:"mounting" doc:"Only return models mounted this way. Omit it to list models however they are mounted."`
+	TagID          []uuid.UUID                `query:"tagId" doc:"Only return models with at least one of these tags."`
 }
 
 type CreateDeviceModelRequest struct {
@@ -79,6 +82,7 @@ type CreateDeviceModelRequest struct {
 	EndOfSale      *apitypes.Date           `json:"endOfSale,omitempty" doc:"The day the manufacturer stops selling the model (EOS)"`
 	EndOfSupport   *apitypes.Date           `json:"endOfSupport,omitempty" doc:"The day the manufacturer stops supporting the model (EOL); not before endOfSale"`
 	Notes          *string                  `json:"notes,omitempty"`
+	TagIDs         *[]uuid.UUID             `json:"tagIds,omitempty" doc:"Device model tags to put on the model"`
 	Status         apitypes.LifecycleStatus `json:"status"`
 }
 
@@ -108,6 +112,7 @@ type UpdateDeviceModelRequest struct {
 	EndOfSale      *apitypes.Date         `json:"endOfSale,omitempty" doc:"The day the manufacturer stops selling the model (EOS)"`
 	EndOfSupport   *apitypes.Date         `json:"endOfSupport,omitempty" doc:"The day the manufacturer stops supporting the model (EOL); not before endOfSale"`
 	Notes          *string                `json:"notes,omitempty"`
+	TagIDs         *[]uuid.UUID           `json:"tagIds,omitempty" doc:"The model's tags, replacing the ones it has; leave it out to keep them"`
 }
 
 type UpdateDeviceModelInput struct {
@@ -144,7 +149,7 @@ type UpdateDeviceModelOutput struct {
 	Body DeviceModelResponse
 }
 
-func RegisterDeviceModels(api huma.API, q *gen.Queries) {
+func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 	huma.Register(api, huma.Operation{
 		OperationID: "get-device-model",
 		Method:      http.MethodGet,
@@ -201,7 +206,20 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries) {
 			DeviceTypeID:   deviceTypeID,
 			ManufacturerID: manufacturerID,
 			Mounting:       mountingFilter(in.Mounting),
+			TagIds:         in.TagID,
 		})
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"device model list failed",
+			)
+		}
+
+		ids := make([]uuid.UUID, len(rows))
+		for i, row := range rows {
+			ids[i] = row.DeviceModel.ID
+		}
+
+		tags, err := tagsByOwner(ctx, q, gen.TagKindDeviceModel, ids)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"device model list failed",
@@ -210,10 +228,9 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries) {
 
 		result := make([]DeviceModelResponse, 0, len(rows))
 		for _, row := range rows {
-			result = append(
-				result,
-				deviceModelResponse(row.DeviceModel, row.DeviceType, row.Manufacturer),
-			)
+			model := deviceModelResponse(row.DeviceModel, row.DeviceType, row.Manufacturer)
+			model.Tags = tags[model.ID]
+			result = append(result, model)
 		}
 
 		return &ListDeviceModelsOutput{Body: result}, nil
@@ -269,7 +286,22 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries) {
 		ctx context.Context,
 		in *CreateDeviceModelInput,
 	) (*CreateDeviceModelOutput, error) {
-		id, err := q.CreateDeviceModel(ctx, gen.CreateDeviceModelParams{
+		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindDeviceModel, in.Body.TagIDs)
+		if err != nil {
+			return nil, err
+		}
+
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"device model creation failed",
+			)
+		}
+		defer tx.Rollback(ctx)
+
+		qtx := q.WithTx(tx)
+
+		id, err := qtx.CreateDeviceModel(ctx, gen.CreateDeviceModelParams{
 			DeviceTypeID:   in.Body.DeviceTypeID,
 			ManufacturerID: in.Body.ManufacturerID,
 			Name:           in.Body.Name,
@@ -303,6 +335,18 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries) {
 			)
 		}
 
+		if err := setTags(ctx, qtx, gen.TagKindDeviceModel, id, tagIDs); err != nil {
+			return nil, huma.Error500InternalServerError(
+				"device model creation failed",
+			)
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			return nil, huma.Error500InternalServerError(
+				"device model creation failed",
+			)
+		}
+
 		body, err := getDeviceModelResponse(ctx, q, id)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
@@ -324,7 +368,22 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries) {
 		ctx context.Context,
 		in *UpdateDeviceModelInput,
 	) (*UpdateDeviceModelOutput, error) {
-		id, err := q.UpdateDeviceModel(ctx, gen.UpdateDeviceModelParams{
+		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindDeviceModel, in.Body.TagIDs)
+		if err != nil {
+			return nil, err
+		}
+
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"device model update failed",
+			)
+		}
+		defer tx.Rollback(ctx)
+
+		qtx := q.WithTx(tx)
+
+		id, err := qtx.UpdateDeviceModel(ctx, gen.UpdateDeviceModelParams{
 			ID:             in.ID,
 			DeviceTypeID:   in.Body.DeviceTypeID,
 			ManufacturerID: in.Body.ManufacturerID,
@@ -357,6 +416,18 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries) {
 				return nil, invalid
 			}
 
+			return nil, huma.Error500InternalServerError(
+				"device model update failed",
+			)
+		}
+
+		if err := setTags(ctx, qtx, gen.TagKindDeviceModel, id, tagIDs); err != nil {
+			return nil, huma.Error500InternalServerError(
+				"device model update failed",
+			)
+		}
+
+		if err := tx.Commit(ctx); err != nil {
 			return nil, huma.Error500InternalServerError(
 				"device model update failed",
 			)
@@ -539,7 +610,15 @@ func getDeviceModelResponse(
 		return DeviceModelResponse{}, err
 	}
 
-	return deviceModelResponse(row.DeviceModel, row.DeviceType, row.Manufacturer), nil
+	tags, err := tagsByOwner(ctx, q, gen.TagKindDeviceModel, []uuid.UUID{id})
+	if err != nil {
+		return DeviceModelResponse{}, err
+	}
+
+	model := deviceModelResponse(row.DeviceModel, row.DeviceType, row.Manufacturer)
+	model.Tags = tags[id]
+
+	return model, nil
 }
 
 func deviceModelResponse(

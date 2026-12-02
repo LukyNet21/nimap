@@ -281,6 +281,15 @@ WHERE d.status::text = ANY($1::text[])
     $8::bool IS NULL
     OR (p.id IS NOT NULL) = $8::bool
   )
+  AND (
+    $9::uuid[] IS NULL
+    OR EXISTS (
+      SELECT 1
+      FROM device_tags dtg
+      WHERE dtg.device_id = d.id
+        AND dtg.tag_id = ANY($9::uuid[])
+    )
+  )
 ORDER BY lower(d.code)
 `
 
@@ -293,6 +302,7 @@ type ListDevicesParams struct {
 	RoomID         *uuid.UUID
 	BuildingID     *uuid.UUID
 	Placed         *bool
+	TagIds         []uuid.UUID
 }
 
 type ListDevicesRow struct {
@@ -326,6 +336,7 @@ func (q *Queries) ListDevices(ctx context.Context, arg ListDevicesParams) ([]Lis
 		arg.RoomID,
 		arg.BuildingID,
 		arg.Placed,
+		arg.TagIds,
 	)
 	if err != nil {
 		return nil, err

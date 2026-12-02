@@ -9,6 +9,7 @@ import { FormActions } from '#/components/form/form-actions'
 import { SelectField } from '#/components/form/select-field'
 import { StatusField } from '#/components/form/status-field'
 import { TextField } from '#/components/form/text-field'
+import { TagsField } from '#/components/form/tags-field'
 import { TextareaField } from '#/components/form/textarea-field'
 import { FormRow, FormSection } from '#/components/form-section'
 import { formatModelName } from '#/lib/device-models'
@@ -45,7 +46,7 @@ export function DeviceForm({
   cancel: ReactElement
   onSubmit: (values: DeviceFormValues) => Promise<void>
 }) {
-  const { t } = useTranslation(['devices', 'common'])
+  const { t } = useTranslation(['devices', 'common', 'tags'])
   const creating = deviceId === undefined
   const { data: types } = useListDeviceTypes()
   const { data: models } = useListDeviceModels({
@@ -267,6 +268,15 @@ export function DeviceForm({
                     placeholder={t('form.notesPlaceholder')}
                     rows={4}
                   />
+                )}
+              />
+            </FormSection>
+
+            <FormSection title={t('tags:label')}>
+              <form.Field
+                name="tagIds"
+                children={(field) => (
+                  <TagsField field={field} kind="device" hideLabel />
                 )}
               />
             </FormSection>

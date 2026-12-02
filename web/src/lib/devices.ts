@@ -20,6 +20,7 @@ export type DeviceFormValues = {
   managementIp: string
   hostname: string
   notes: string
+  tagIds: string[]
   status: LifecycleStatus
 }
 
@@ -35,6 +36,7 @@ export const emptyDeviceValues: DeviceFormValues = {
   managementIp: '',
   hostname: '',
   notes: '',
+  tagIds: [],
   status: 'active',
 }
 
@@ -51,6 +53,7 @@ export function deviceToValues(device: DeviceResponse): DeviceFormValues {
     managementIp: device.managementIp ?? '',
     hostname: device.hostname ?? '',
     notes: device.notes ?? '',
+    tagIds: device.tags.map((tag) => tag.id),
     status: device.status,
   }
 }
@@ -68,6 +71,7 @@ export function deviceToRequest(values: DeviceFormValues) {
     managementIp: optional(values.managementIp.trim()),
     hostname: optional(values.hostname.trim()),
     notes: optional(values.notes),
+    tagIds: values.tagIds,
   }
 }
 
