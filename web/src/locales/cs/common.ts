@@ -1,17 +1,11 @@
 export default {
   actions: {
-    save: 'Uložit',
     saving: 'Ukládám…',
     saveChanges: 'Uložit změny',
     cancel: 'Zrušit',
-    create: 'Vytvořit',
-    edit: 'Upravit',
-    delete: 'Smazat',
     deleting: 'Mažu…',
     back: 'Zpět',
     close: 'Zavřít',
-    confirm: 'Potvrdit',
-    search: 'Hledat',
     clear: 'Vymazat',
     logOut: 'Odhlásit se',
     copy: 'Kopírovat {{value}}',
@@ -19,9 +13,6 @@ export default {
     copyFailed: '{{value}} se nepodařilo zkopírovat',
   },
   states: {
-    loading: 'Načítám…',
-    empty: 'Zatím tu nic není',
-    noResults: 'Žádné výsledky',
     unknown: 'Neznámé',
     none: 'Žádné',
     notRecorded: '-',
@@ -35,17 +26,10 @@ export default {
   results_many: '{{count}} výsledku',
   results_other: '{{count}} výsledků',
   errors: {
-    generic: 'Něco se pokazilo',
     couldNotSave: 'Nepodařilo se uložit',
-    couldNotLoad: 'Nepodařilo se načíst',
     couldNotDelete: 'Nepodařilo se smazat',
-    notFound: 'Nenalezeno',
     couldNotChangeStatus: 'Stav se nepodařilo změnit',
     requestFailed: 'Požadavek selhal, zkontrolujte připojení a zkuste to znovu',
-  },
-  confirmDelete: {
-    title: 'Smazat {{name}}?',
-    description: 'Tuto akci nelze vrátit.',
   },
   notFound: {
     title: 'Nenalezeno',

@@ -4,7 +4,7 @@ import { formatAddress } from '#/lib/address'
 import { ALL_LIFECYCLE_STATUSES } from '#/lib/lifecycle'
 import type { LifecycleStatus } from '#/lib/lifecycle'
 
-export interface LocationNode {
+interface LocationNode {
   location: LocationResponse
   children: LocationNode[]
 }
@@ -25,7 +25,7 @@ export interface LocationTreeRow {
   isCollapsed: boolean
 }
 
-export interface LocationTreeOptions {
+interface LocationTreeOptions {
   statuses: LifecycleStatus[]
   /** Free text matched against name and address. Empty matches everything. */
   query?: string

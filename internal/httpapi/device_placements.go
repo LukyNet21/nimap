@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
@@ -82,11 +81,9 @@ func RegisterDevicePlacements(api huma.API, q *gen.Queries, pool *pgxpool.Pool) 
 				entry.Room = &RoomRef{ID: *row.RoomID, Name: *row.RoomName, Number: row.RoomNumber}
 			}
 
-			if row.Position != "" {
-				entry.Position = &apitypes.Point{}
-				if err := json.Unmarshal([]byte(row.Position), entry.Position); err != nil {
-					return nil, huma.Error500InternalServerError("device placement history failed")
-				}
+			entry.Position, err = apitypes.DecodeGeoJSON[apitypes.Point](row.Position)
+			if err != nil {
+				return nil, huma.Error500InternalServerError("device placement history failed")
 			}
 
 			result = append(result, entry)

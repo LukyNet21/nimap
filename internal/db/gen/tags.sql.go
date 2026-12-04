@@ -12,43 +12,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const countTagUsage = `-- name: CountTagUsage :one
-SELECT
-  CASE t.kind
-    WHEN 'device' THEN (SELECT count(*) FROM device_tags dt WHERE dt.tag_id = t.id)
-    WHEN 'device_model' THEN (SELECT count(*) FROM device_model_tags dmt WHERE dmt.tag_id = t.id)
-    ELSE (SELECT count(*) FROM manufacturer_tags mt WHERE mt.tag_id = t.id)
-  END::bigint AS usage_count
-FROM tags t
-WHERE t.id = $1
-`
-
-func (q *Queries) CountTagUsage(ctx context.Context, id uuid.UUID) (int64, error) {
-	row := q.db.QueryRow(ctx, countTagUsage, id)
-	var usage_count int64
-	err := row.Scan(&usage_count)
-	return usage_count, err
-}
-
-const countTagsOfKind = `-- name: CountTagsOfKind :one
-SELECT count(*)
-FROM tags
-WHERE kind = $1
-  AND id = ANY($2::uuid[])
-`
-
-type CountTagsOfKindParams struct {
-	Kind TagKind
-	Ids  []uuid.UUID
-}
-
-func (q *Queries) CountTagsOfKind(ctx context.Context, arg CountTagsOfKindParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countTagsOfKind, arg.Kind, arg.Ids)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const createTag = `-- name: CreateTag :one
 INSERT INTO tags (
   kind,
@@ -154,32 +117,6 @@ func (q *Queries) FindTagByName(ctx context.Context, arg FindTagByNameParams) (u
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
-}
-
-const getTag = `-- name: GetTag :one
-SELECT
-  id,
-  kind,
-  name,
-  color,
-  created_at,
-  updated_at
-FROM tags
-WHERE id = $1
-`
-
-func (q *Queries) GetTag(ctx context.Context, id uuid.UUID) (Tag, error) {
-	row := q.db.QueryRow(ctx, getTag, id)
-	var i Tag
-	err := row.Scan(
-		&i.ID,
-		&i.Kind,
-		&i.Name,
-		&i.Color,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
 }
 
 const insertDeviceModelTags = `-- name: InsertDeviceModelTags :exec
@@ -416,19 +353,24 @@ func (q *Queries) ListTags(ctx context.Context, kind TagKind) ([]ListTagsRow, er
 }
 
 const updateTag = `-- name: UpdateTag :one
-UPDATE tags
+UPDATE tags t
 SET
   name = $1,
   color = $2,
   updated_at = now()
-WHERE id = $3
+WHERE t.id = $3
 RETURNING
-  id,
-  kind,
-  name,
-  color,
-  created_at,
-  updated_at
+  t.id,
+  t.kind,
+  t.name,
+  t.color,
+  t.created_at,
+  t.updated_at,
+  CASE t.kind
+    WHEN 'device' THEN (SELECT count(*) FROM device_tags dt WHERE dt.tag_id = t.id)
+    WHEN 'device_model' THEN (SELECT count(*) FROM device_model_tags dmt WHERE dmt.tag_id = t.id)
+    ELSE (SELECT count(*) FROM manufacturer_tags mt WHERE mt.tag_id = t.id)
+  END::bigint AS usage_count
 `
 
 type UpdateTagParams struct {
@@ -437,9 +379,19 @@ type UpdateTagParams struct {
 	ID    uuid.UUID
 }
 
-func (q *Queries) UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error) {
+type UpdateTagRow struct {
+	ID         uuid.UUID
+	Kind       TagKind
+	Name       string
+	Color      TagColor
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	UsageCount int64
+}
+
+func (q *Queries) UpdateTag(ctx context.Context, arg UpdateTagParams) (UpdateTagRow, error) {
 	row := q.db.QueryRow(ctx, updateTag, arg.Name, arg.Color, arg.ID)
-	var i Tag
+	var i UpdateTagRow
 	err := row.Scan(
 		&i.ID,
 		&i.Kind,
@@ -447,6 +399,7 @@ func (q *Queries) UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, erro
 		&i.Color,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UsageCount,
 	)
 	return i, err
 }

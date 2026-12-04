@@ -4,19 +4,11 @@ import {
 } from '#/api/device-types/device-types'
 import { useListDeviceModels } from '#/api/device-models/device-models'
 import { useCreateDevice, useListDevices } from '#/api/devices/devices'
-import type { DeviceResponse, RoomResponse } from '#/api/model'
+import type { DeviceResponse } from '#/api/model'
 import { useListRooms } from '#/api/rooms/rooms'
 import { DeviceTypeIcon } from '#/components/device-type-icon'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import {
   Command,
@@ -37,7 +29,7 @@ import {
 } from '#/components/ui/select'
 import { toast } from '#/components/ui/toast'
 import { useCan } from '#/lib/auth'
-import { formatModelName } from '#/lib/device-models'
+import { formatModelFullName, formatModelName } from '#/lib/device-models'
 import { formatDeviceName } from '#/lib/devices'
 import { roomAt } from '#/lib/floor-plan'
 import type { LngLat } from '#/lib/floor-plan'
@@ -51,7 +43,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, Ref, SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Marker, useMap } from 'react-map-gl/maplibre'
-import { useDevicePlacement, usePlaceDevice } from './device-placement'
+import { UnplacedDeviceItem } from './device-lists'
+import {
+  roomLabel,
+  useDevicePlacement,
+  usePlaceDevice,
+} from './device-placement'
 import type { PlacedDevice } from './device-placement'
 import { useViewedFloor } from './floor-source'
 
@@ -66,10 +63,6 @@ const CARD_HALF = 176
 function positionOf(device: DeviceResponse): LngLat | undefined {
   const coordinates = device.placement?.position?.coordinates
   return coordinates ? [coordinates[0], coordinates[1]] : undefined
-}
-
-function roomLabel(room: Pick<RoomResponse, 'name' | 'number'>) {
-  return room.number ? `${room.number} · ${room.name}` : room.name
 }
 
 /** Keeps clicks, drags and the wheel inside a card from reaching the map. */
@@ -403,33 +396,18 @@ function DeviceCard({ device }: { device: DeviceResponse }) {
       </div>
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('placement.removeTitle', { name: formatDeviceName(device) })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('placement.removeDescription')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="outline" disabled={pending}>
-              {t('common:actions.cancel')}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={pending}
-              onClick={async () => {
-                if (await remove(device)) {
-                  setConfirming(false)
-                  setMode({ kind: 'idle' })
-                }
-              }}
-            >
-              {t('placement.remove')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <ConfirmDialog
+          title={t('placement.removeTitle', { name: formatDeviceName(device) })}
+          description={t('placement.removeDescription')}
+          confirm={t('placement.remove')}
+          pending={pending}
+          onConfirm={async () => {
+            if (await remove(device)) {
+              setConfirming(false)
+              setMode({ kind: 'idle' })
+            }
+          }}
+        />
       </AlertDialog>
     </Card>
   )
@@ -547,23 +525,12 @@ function Chooser({ floorId, point }: { floorId: string; point: LngLat }) {
             {unplaced.length > 0 && (
               <CommandGroup heading={t('placement.unplaced')}>
                 {unplaced.map((device) => (
-                  <CommandItem
+                  <UnplacedDeviceItem
                     key={device.id}
-                    value={device.id}
-                    keywords={[
-                      device.code,
-                      device.name,
-                      device.serialNumber ?? '',
-                    ]}
+                    device={device}
                     disabled={pending}
                     onSelect={() => put(device)}
-                  >
-                    <DeviceTypeIcon type={device.deviceType} />
-                    <span className="font-mono">{device.code}</span>
-                    <span className="truncate text-muted-foreground">
-                      {device.name}
-                    </span>
-                  </CommandItem>
+                  />
                 ))}
               </CommandGroup>
             )}
@@ -688,9 +655,7 @@ function QuickCreate({
                 onSelect={() => setKind({ model: model.id })}
               >
                 <DeviceTypeIcon type={model.deviceType} />
-                <span className="truncate">
-                  {`${model.manufacturer.name} ${formatModelName(model)}`}
-                </span>
+                <span className="truncate">{formatModelFullName(model)}</span>
               </CommandItem>
             ))}
           </CommandGroup>

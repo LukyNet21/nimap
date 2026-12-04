@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/netip"
@@ -174,11 +173,6 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		Tags:        []string{"devices"},
 		Metadata:    map[string]any{requirePermissionMetaKey: auth.ReadRecords},
 	}, func(ctx context.Context, in *ListDevicesInput) (*ListDevicesOutput, error) {
-		statuses := in.Status
-		if len(statuses) == 0 {
-			statuses = apitypes.ActiveLifecycleStatuses
-		}
-
 		var placed *bool
 		if in.Placement != "" {
 			value := in.Placement == "placed"
@@ -186,7 +180,7 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		}
 
 		rows, err := q.ListDevices(ctx, gen.ListDevicesParams{
-			Statuses:       apitypes.LifecycleStatusStrings(statuses),
+			Statuses:       apitypes.LifecycleStatusStrings(in.Status),
 			DeviceTypeID:   utils.UUIDFilter(in.DeviceTypeID),
 			DeviceModelID:  utils.UUIDFilter(in.DeviceModelID),
 			ManufacturerID: utils.UUIDFilter(in.ManufacturerID),
@@ -248,11 +242,6 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			return nil, err
 		}
 
-		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindDevice, in.Body.TagIDs)
-		if err != nil {
-			return nil, err
-		}
-
 		params := gen.CreateDeviceParams{
 			Name:            fields.Name,
 			PhysicalLabel:   fields.PhysicalLabel,
@@ -271,10 +260,10 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 
 		var id uuid.UUID
 		if params.Code != "" {
-			id, err = createDevice(ctx, q, pool, params, tagIDs)
+			id, err = createDevice(ctx, q, pool, params, in.Body.TagIDs)
 		} else {
 			for range codeAllocationAttempts {
-				id, err = createDevice(ctx, q, pool, params, tagIDs)
+				id, err = createDevice(ctx, q, pool, params, in.Body.TagIDs)
 
 				var pgErr *pgconn.PgError
 				if err == nil || !errors.As(err, &pgErr) ||
@@ -355,17 +344,8 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			return nil, huma.Error500InternalServerError("device update failed")
 		}
 
-		tagIDs, err := tagIDsParam(ctx, qtx, gen.TagKindDevice, in.Body.TagIDs)
-		if err != nil {
+		if err := setTags(ctx, qtx, gen.TagKindDevice, id, in.Body.TagIDs, "device update failed"); err != nil {
 			return nil, err
-		}
-
-		if err := setTags(ctx, qtx, gen.TagKindDevice, id, tagIDs); err != nil {
-			if gone := tagGoneError(err); gone != nil {
-				return nil, gone
-			}
-
-			return nil, huma.Error500InternalServerError("device update failed")
 		}
 
 		if err := tx.Commit(ctx); err != nil {
@@ -486,7 +466,7 @@ func createDevice(
 	q *gen.Queries,
 	pool *pgxpool.Pool,
 	params gen.CreateDeviceParams,
-	tagIDs []uuid.UUID,
+	tagIDs *[]uuid.UUID,
 ) (uuid.UUID, error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -515,7 +495,7 @@ func createDevice(
 		return uuid.Nil, err
 	}
 
-	if err := setTags(ctx, qtx, gen.TagKindDevice, id, tagIDs); err != nil {
+	if err := setTags(ctx, qtx, gen.TagKindDevice, id, tagIDs, "device creation failed"); err != nil {
 		return uuid.Nil, err
 	}
 
@@ -533,8 +513,9 @@ func deviceCheckError(err error) error {
 		return huma.Error422UnprocessableEntity("device model or type not found")
 	}
 
-	if gone := tagGoneError(err); gone != nil {
-		return gone
+	var status huma.StatusError
+	if errors.As(err, &status) {
+		return err
 	}
 
 	var pgErr *pgconn.PgError
@@ -660,11 +641,10 @@ func deviceResponse(row gen.GetDeviceRow) (DeviceResponse, error) {
 			}
 		}
 
-		if row.PlacementPosition != "" {
-			placement.Position = &apitypes.Point{}
-			if err := json.Unmarshal([]byte(row.PlacementPosition), placement.Position); err != nil {
-				return DeviceResponse{}, err
-			}
+		var err error
+		placement.Position, err = apitypes.DecodeGeoJSON[apitypes.Point](row.PlacementPosition)
+		if err != nil {
+			return DeviceResponse{}, err
 		}
 	}
 

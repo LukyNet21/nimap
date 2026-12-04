@@ -14,7 +14,7 @@ import {
 import type { RoomFormValues } from '#/components/room-form'
 import { toast } from '#/components/ui/toast'
 import { can } from '#/lib/auth'
-import { useWorldMap } from '#/lib/map'
+import { useSeedPolygon } from '#/lib/map'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -22,7 +22,6 @@ import {
   redirect,
   useNavigate,
 } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export const Route = createFileRoute(
@@ -69,16 +68,11 @@ function EditRoom() {
 
 function EditRoomForm({ room }: { room: RoomResponse }) {
   const { t } = useTranslation(['rooms', 'common'])
-  const { drawPolygon, cancelDrawing } = useWorldMap()
   const updateRoom = useUpdateRoom()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
-  const initialOutline = useRef(room.outline)
-  useEffect(() => {
-    if (initialOutline.current) drawPolygon(initialOutline.current)
-    return () => cancelDrawing()
-  }, [drawPolygon, cancelDrawing])
+  useSeedPolygon(room.outline)
 
   async function handleSubmit(value: RoomFormValues) {
     try {

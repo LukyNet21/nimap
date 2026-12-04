@@ -1,4 +1,9 @@
+import type { HTTPStatusCodes } from '#/api/buildings/buildings'
 import { BuildingResponseStatus } from '#/api/model'
+import type { ErrorModel } from '#/api/model'
+import { toast } from '#/components/ui/toast'
+import { useQueryClient } from '@tanstack/react-query'
+import type { QueryKey } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -66,4 +71,68 @@ export function useLifecycleStatusOptions() {
   return ALL_LIFECYCLE_STATUSES.map(
     (status) => [status, labels[status]] as [LifecycleStatus, string],
   )
+}
+
+/**
+ * Changing a record's status from its detail page: the request, the toasts,
+ * and refreshing the queries that show the status. Reversible, so it applies
+ * straight away rather than behind a confirmation. Each namespace holds its
+ * own `detail.stayed` and `detail.statusChanged`.
+ */
+export function useLifecycleStatusChange({
+  namespace,
+  mutation,
+  id,
+  queryKeys,
+}: {
+  namespace:
+    'buildings' | 'locations' | 'floors' | 'rooms' | 'devices' | 'deviceModels'
+  mutation: {
+    mutateAsync: (variables: {
+      id: string
+      data: { status: LifecycleStatus }
+    }) => Promise<
+      | { status: 200 }
+      | { status: Exclude<HTTPStatusCodes, 200>; data: ErrorModel }
+    >
+  }
+  id: string
+  queryKeys: QueryKey[]
+}) {
+  const { t } = useTranslation([namespace, 'common'])
+  const lifecycleStatusLabels = useLifecycleStatusLabels()
+  const queryClient = useQueryClient()
+
+  return async function changeStatus(status: LifecycleStatus, name: string) {
+    try {
+      const res = await mutation.mutateAsync({ id, data: { status } })
+
+      if (res.status !== 200) {
+        toast.add({
+          type: 'error',
+          title: t('common:errors.couldNotChangeStatus'),
+          description: res.data.detail ?? t('detail.stayed', { name }),
+        })
+        return
+      }
+    } catch {
+      toast.add({
+        type: 'error',
+        title: t('common:errors.couldNotChangeStatus'),
+        description: t('common:errors.requestFailed'),
+      })
+      return
+    }
+
+    await Promise.all(
+      queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    )
+    toast.add({
+      type: 'success',
+      description: t('detail.statusChanged', {
+        name,
+        status: lifecycleStatusLabels[status].toLowerCase(),
+      }),
+    })
+  }
 }

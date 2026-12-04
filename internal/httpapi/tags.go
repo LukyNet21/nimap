@@ -87,15 +87,7 @@ func RegisterTags(api huma.API, q *gen.Queries) {
 
 		result := make([]TagResponse, 0, len(rows))
 		for _, row := range rows {
-			result = append(result, TagResponse{
-				ID:         row.ID,
-				Kind:       apitypes.TagKind(row.Kind),
-				Name:       row.Name,
-				Color:      apitypes.TagColor(row.Color),
-				UsageCount: row.UsageCount,
-				CreatedAt:  row.CreatedAt,
-				UpdatedAt:  row.UpdatedAt,
-			})
+			result = append(result, tagResponse(row))
 		}
 
 		return &ListTagsOutput{Body: result}, nil
@@ -136,7 +128,14 @@ func RegisterTags(api huma.API, q *gen.Queries) {
 			return nil, huma.Error500InternalServerError("tag creation failed")
 		}
 
-		return &TagOutput{Body: tagResponse(tag, 0)}, nil
+		return &TagOutput{Body: tagResponse(gen.ListTagsRow{
+			ID:        tag.ID,
+			Kind:      tag.Kind,
+			Name:      tag.Name,
+			Color:     tag.Color,
+			CreatedAt: tag.CreatedAt,
+			UpdatedAt: tag.UpdatedAt,
+		})}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -167,12 +166,7 @@ func RegisterTags(api huma.API, q *gen.Queries) {
 			return nil, huma.Error500InternalServerError("tag update failed")
 		}
 
-		usage, err := q.CountTagUsage(ctx, tag.ID)
-		if err != nil {
-			return nil, huma.Error500InternalServerError("tag update failed")
-		}
-
-		return &TagOutput{Body: tagResponse(tag, usage)}, nil
+		return &TagOutput{Body: tagResponse(gen.ListTagsRow(tag))}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -198,13 +192,13 @@ func RegisterTags(api huma.API, q *gen.Queries) {
 	})
 }
 
-func tagResponse(tag gen.Tag, usage int64) TagResponse {
+func tagResponse(tag gen.ListTagsRow) TagResponse {
 	return TagResponse{
 		ID:         tag.ID,
 		Kind:       apitypes.TagKind(tag.Kind),
 		Name:       tag.Name,
 		Color:      apitypes.TagColor(tag.Color),
-		UsageCount: usage,
+		UsageCount: tag.UsageCount,
 		CreatedAt:  tag.CreatedAt,
 		UpdatedAt:  tag.UpdatedAt,
 	}
@@ -251,89 +245,57 @@ func tagCheckError(err error) error {
 	}
 }
 
-// tagGoneError answers a tag deleted between tagIDsParam and setTags the way
-// tagIDsParam would have, and returns nil for anything else.
-func tagGoneError(err error) error {
-	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) || pgErr.Code != "23503" {
-		return nil
-	}
-
-	switch pgErr.ConstraintName {
-	case "device_tag_tag_fk", "device_model_tag_tag_fk", "manufacturer_tag_tag_fk":
-		return huma.Error422UnprocessableEntity(
-			"tagIds has a tag that does not exist",
-			&huma.ErrorDetail{Location: "body.tagIds", Message: "unknown tag, or one for another kind of record"},
-		)
-	default:
-		return nil
-	}
-}
-
-// tagIDsParam checks the tags a write wants on its record: every one has to
-// exist and be of the record's kind. Nil means the request left tags out and
-// the record keeps the ones it has.
-func tagIDsParam(
-	ctx context.Context,
-	q *gen.Queries,
-	kind gen.TagKind,
-	ids *[]uuid.UUID,
-) ([]uuid.UUID, error) {
-	if ids == nil {
-		return nil, nil
-	}
-
-	unique := slices.Clone(*ids)
-	slices.SortFunc(unique, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
-	unique = slices.Compact(unique)
-	if len(unique) == 0 {
-		return unique, nil
-	}
-
-	found, err := q.CountTagsOfKind(ctx, gen.CountTagsOfKindParams{Kind: kind, Ids: unique})
-	if err != nil {
-		return nil, huma.Error500InternalServerError("tag check failed")
-	}
-
-	if found != int64(len(unique)) {
-		return nil, huma.Error422UnprocessableEntity(
-			fmt.Sprintf("tagIds has a tag that does not exist or is not a %s tag", strings.ReplaceAll(string(kind), "_", " ")),
-			&huma.ErrorDetail{Location: "body.tagIds", Message: "unknown tag, or one for another kind of record"},
-		)
-	}
-
-	return unique, nil
-}
-
-// setTags replaces the record's tags with ids. Nil ids leave them as they are.
+// setTags replaces the record's tags with ids; nil leaves them as they are. The
+// composite foreign key on (tag_id, tag_kind) refuses a tag that does not exist
+// or is for another kind of record, which is the caller's 422. Anything else is
+// a 500 with failure as its message.
 func setTags(
 	ctx context.Context,
 	q *gen.Queries,
 	kind gen.TagKind,
 	owner uuid.UUID,
-	ids []uuid.UUID,
+	ids *[]uuid.UUID,
+	failure string,
 ) error {
 	if ids == nil {
 		return nil
 	}
 
+	unique := slices.Clone(*ids)
+	slices.SortFunc(unique, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
+	unique = slices.Compact(unique)
+
+	var err error
 	switch kind {
 	case gen.TagKindDevice:
-		if err := q.DeleteDeviceTags(ctx, owner); err != nil {
-			return err
+		if err = q.DeleteDeviceTags(ctx, owner); err == nil {
+			err = q.InsertDeviceTags(ctx, gen.InsertDeviceTagsParams{OwnerID: owner, TagIds: unique})
 		}
-		return q.InsertDeviceTags(ctx, gen.InsertDeviceTagsParams{OwnerID: owner, TagIds: ids})
 	case gen.TagKindDeviceModel:
-		if err := q.DeleteDeviceModelTags(ctx, owner); err != nil {
-			return err
+		if err = q.DeleteDeviceModelTags(ctx, owner); err == nil {
+			err = q.InsertDeviceModelTags(ctx, gen.InsertDeviceModelTagsParams{OwnerID: owner, TagIds: unique})
 		}
-		return q.InsertDeviceModelTags(ctx, gen.InsertDeviceModelTagsParams{OwnerID: owner, TagIds: ids})
 	default:
-		if err := q.DeleteManufacturerTags(ctx, owner); err != nil {
-			return err
+		if err = q.DeleteManufacturerTags(ctx, owner); err == nil {
+			err = q.InsertManufacturerTags(ctx, gen.InsertManufacturerTagsParams{OwnerID: owner, TagIds: unique})
 		}
-		return q.InsertManufacturerTags(ctx, gen.InsertManufacturerTagsParams{OwnerID: owner, TagIds: ids})
 	}
+	if err == nil {
+		return nil
+	}
+
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+		switch pgErr.ConstraintName {
+		case "device_tag_tag_fk", "device_model_tag_tag_fk", "manufacturer_tag_tag_fk":
+			return huma.Error422UnprocessableEntity(
+				fmt.Sprintf("tagIds has a tag that does not exist or is not a %s tag", strings.ReplaceAll(string(kind), "_", " ")),
+				&huma.ErrorDetail{Location: "body.tagIds", Message: "unknown tag, or one for another kind of record"},
+			)
+		}
+	}
+
+	return huma.Error500InternalServerError(failure)
 }
 
 // tagsByOwner reads the tags of a page of records in one query. Every owner

@@ -154,9 +154,9 @@ export function MapSearch() {
 
   // Yours first, and without waiting on the network: the list is already cached.
   const buildingResults = useMemo<BuildingResult[]>(() => {
-    const needle = trimmedQuery.toLowerCase()
+    const lowercaseQuery = trimmedQuery.toLowerCase()
 
-    if (needle.length < MIN_QUERY_LENGTH) return []
+    if (lowercaseQuery.length < MIN_QUERY_LENGTH) return []
     if (buildingsResponse?.status !== 200) return []
 
     return buildingsResponse.data
@@ -166,8 +166,8 @@ export function MapSearch() {
       }))
       .filter(
         ({ building, address }) =>
-          building.name.toLowerCase().includes(needle) ||
-          address.toLowerCase().includes(needle),
+          building.name.toLowerCase().includes(lowercaseQuery) ||
+          address.toLowerCase().includes(lowercaseQuery),
       )
       .slice(0, MAX_BUILDING_RESULTS)
       .map(({ building, address }) => {
@@ -187,9 +187,9 @@ export function MapSearch() {
   }, [buildingsResponse, trimmedQuery])
 
   const locationResults = useMemo<LocationResult[]>(() => {
-    const needle = trimmedQuery.toLowerCase()
+    const lowercaseQuery = trimmedQuery.toLowerCase()
 
-    if (needle.length < MIN_QUERY_LENGTH) return []
+    if (lowercaseQuery.length < MIN_QUERY_LENGTH) return []
     if (locationsResponse?.status !== 200) return []
 
     return locationsResponse.data
@@ -199,8 +199,8 @@ export function MapSearch() {
       }))
       .filter(
         ({ location, address }) =>
-          location.name.toLowerCase().includes(needle) ||
-          address.toLowerCase().includes(needle),
+          location.name.toLowerCase().includes(lowercaseQuery) ||
+          address.toLowerCase().includes(lowercaseQuery),
       )
       .slice(0, MAX_LOCATION_RESULTS)
       .map(({ location, address }) => {

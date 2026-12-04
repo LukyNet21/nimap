@@ -84,8 +84,6 @@ RETURNING
   created_at,
   updated_at;
 
--- Leaves the status alone: taking a location out of service is its own
--- operation, the same split the buildings queries make.
 -- name: UpdateLocation :one
 UPDATE locations
 SET
@@ -153,12 +151,6 @@ SELECT count(*)
 FROM locations
 WHERE parent_id = sqlc.arg(id)::uuid;
 
--- Picks the location whose area a footprint overlaps the most, so a building
--- drawn inside a campus lands in the campus rather than in whichever location
--- happened to be found first. Out-of-service locations are never suggested, and
--- neither are the ones nobody has drawn yet: `area IS NOT NULL` says so up
--- front, where the GIST index can use it, instead of leaving it to
--- ST_Intersects returning NULL.
 -- name: SuggestLocationForFootprint :one
 SELECT
   id,

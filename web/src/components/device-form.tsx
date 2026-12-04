@@ -12,7 +12,7 @@ import { TextField } from '#/components/form/text-field'
 import { TagsField } from '#/components/form/tags-field'
 import { TextareaField } from '#/components/form/textarea-field'
 import { FormRow, FormSection } from '#/components/form-section'
-import { formatModelName } from '#/lib/device-models'
+import { formatModelFullName } from '#/lib/device-models'
 import { isHostname, isIpAddress } from '#/lib/devices'
 import type { DeviceFormValues } from '#/lib/devices'
 import { ALL_LIFECYCLE_STATUSES } from '#/lib/lifecycle'
@@ -65,7 +65,7 @@ export function DeviceForm({
   }))
   const modelOptions = modelList.map((model) => ({
     value: model.id,
-    label: `${model.manufacturer.name} ${formatModelName(model)}`,
+    label: formatModelFullName(model),
     icon: <DeviceTypeIcon type={model.deviceType} />,
   }))
 

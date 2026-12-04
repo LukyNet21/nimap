@@ -22,27 +22,19 @@ import { LifecycleStatusSelect } from '#/components/lifecycle-status-select'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
 import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
 import { RelatedLink, RelatedList } from '#/components/related-list'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog, AlertDialogTrigger } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { TabsContent } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/toast'
 import { formatAddress } from '#/lib/address'
 import { useCan } from '#/lib/auth'
-import { useLifecycleStatusLabels } from '#/lib/lifecycle'
-import type { LifecycleStatus } from '#/lib/lifecycle'
-import { useWorldMap } from '#/lib/map'
+import {
+  useLifecycleStatusChange,
+  useLifecycleStatusLabels,
+} from '#/lib/lifecycle'
+import { BUILDING_ZOOM, useWorldMap } from '#/lib/map'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Crosshair, Pencil, Plus, Trash2 } from 'lucide-react'
@@ -52,7 +44,6 @@ import * as zod from 'zod'
 
 /** The tabs this page has; anything else in the address falls back to the first. */
 const TABS = ['overview', 'floors', 'files'] as const
-type Tab = (typeof TABS)[number]
 
 export const Route = createFileRoute(
   '/_authenticated/_map/buildings/$buildingId',
@@ -71,6 +62,12 @@ function ViewBuilding() {
   const { data, isPending } = useGetBuilding(buildingId)
   const deleteBuilding = useDeleteBuilding()
   const updateStatus = useUpdateBuildingStatus()
+  const changeStatus = useLifecycleStatusChange({
+    namespace: 'buildings',
+    mutation: updateStatus,
+    id: buildingId,
+    queryKeys: [getGetBuildingQueryKey(buildingId), getListBuildingsQueryKey()],
+  })
   const queryClient = useQueryClient()
   const { flyTo } = useWorldMap()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -88,7 +85,7 @@ function ViewBuilding() {
   const [longitude, latitude] = building?.representativePoint.coordinates ?? []
 
   useEffect(() => {
-    flyTo(longitude, latitude, 17)
+    flyTo(longitude, latitude, BUILDING_ZOOM)
   }, [longitude, latitude, flyTo])
 
   if (isPending) {
@@ -113,47 +110,6 @@ function ViewBuilding() {
   // Captured before the request: after a successful delete the query is gone.
   const name = building.name
   const address = formatAddress(building.address)
-
-  async function handleStatusChange(status: LifecycleStatus) {
-    try {
-      const res = await updateStatus.mutateAsync({
-        id: buildingId,
-        data: { status },
-      })
-
-      if (res.status !== 200) {
-        toast.add({
-          type: 'error',
-          title: t('common:errors.couldNotChangeStatus'),
-          description: res.data.detail ?? t('detail.stayed', { name }),
-        })
-        return
-      }
-    } catch {
-      toast.add({
-        type: 'error',
-        title: t('common:errors.couldNotChangeStatus'),
-        description: t('common:errors.requestFailed'),
-      })
-      return
-    }
-
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: getGetBuildingQueryKey(buildingId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: getListBuildingsQueryKey(),
-      }),
-    ])
-    toast.add({
-      type: 'success',
-      description: t('detail.statusChanged', {
-        name,
-        status: lifecycleStatusLabels[status].toLowerCase(),
-      }),
-    })
-  }
 
   async function handleDelete() {
     try {
@@ -190,13 +146,9 @@ function ViewBuilding() {
     <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
       <RecordTabs
         value={tab}
-        onValueChange={(value) =>
-          navigate({
-            search: {
-              tab: value === 'overview' ? undefined : (value as Tab),
-            },
-            replace: true,
-          })
+        defaultTab="overview"
+        onTabChange={(next) =>
+          navigate({ search: { tab: next }, replace: true })
         }
       >
         <Panel
@@ -210,7 +162,7 @@ function ViewBuilding() {
                 size="icon"
                 aria-label={t('detail.frame')}
                 title={t('detail.frame')}
-                onClick={() => flyTo(longitude, latitude, 17)}
+                onClick={() => flyTo(longitude, latitude, BUILDING_ZOOM)}
               >
                 <Crosshair />
               </Button>
@@ -244,7 +196,7 @@ function ViewBuilding() {
           summary={
             <LifecycleStatusSelect
               value={building.status}
-              onValueChange={handleStatusChange}
+              onValueChange={(status) => changeStatus(status, name)}
               readOnly={!canWrite}
               disabled={updateStatus.isPending}
               aria-label={t('detail.status')}
@@ -349,36 +301,20 @@ function ViewBuilding() {
         </Panel>
       </RecordTabs>
 
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Trash2 />
-          </AlertDialogMedia>
-          <AlertDialogTitle>{t('delete.title', { name })}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('delete.description', {
-              decommissioned: lifecycleStatusLabels.decommissioned,
-            })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel
-            variant="outline"
-            disabled={deleteBuilding.isPending}
-          >
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteBuilding.isPending}
-            onClick={handleDelete}
-          >
-            {deleteBuilding.isPending
-              ? t('common:actions.deleting')
-              : t('delete.label')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmDialog
+        icon={<Trash2 />}
+        title={t('delete.title', { name })}
+        description={t('delete.description', {
+          decommissioned: lifecycleStatusLabels.decommissioned,
+        })}
+        confirm={
+          deleteBuilding.isPending
+            ? t('common:actions.deleting')
+            : t('delete.label')
+        }
+        pending={deleteBuilding.isPending}
+        onConfirm={handleDelete}
+      />
     </AlertDialog>
   )
 }

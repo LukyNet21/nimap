@@ -92,21 +92,9 @@ func (q *Queries) CreateAsset(ctx context.Context, arg CreateAssetParams) (Asset
 	return i, err
 }
 
-const createBuildingAssetAttachment = `-- name: CreateBuildingAssetAttachment :one
+const createBuildingAssetAttachment = `-- name: CreateBuildingAssetAttachment :exec
 INSERT INTO asset_attachments (asset_id, building_id)
 VALUES ($1, $2)
-RETURNING
-  id,
-  asset_id,
-  location_id,
-  building_id,
-  position,
-  caption,
-  created_at,
-  updated_at,
-  device_model_id,
-  floor_id,
-  room_id
 `
 
 type CreateBuildingAssetAttachmentParams struct {
@@ -114,40 +102,14 @@ type CreateBuildingAssetAttachmentParams struct {
 	BuildingID *uuid.UUID
 }
 
-func (q *Queries) CreateBuildingAssetAttachment(ctx context.Context, arg CreateBuildingAssetAttachmentParams) (AssetAttachment, error) {
-	row := q.db.QueryRow(ctx, createBuildingAssetAttachment, arg.AssetID, arg.BuildingID)
-	var i AssetAttachment
-	err := row.Scan(
-		&i.ID,
-		&i.AssetID,
-		&i.LocationID,
-		&i.BuildingID,
-		&i.Position,
-		&i.Caption,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeviceModelID,
-		&i.FloorID,
-		&i.RoomID,
-	)
-	return i, err
+func (q *Queries) CreateBuildingAssetAttachment(ctx context.Context, arg CreateBuildingAssetAttachmentParams) error {
+	_, err := q.db.Exec(ctx, createBuildingAssetAttachment, arg.AssetID, arg.BuildingID)
+	return err
 }
 
-const createDeviceModelAssetAttachment = `-- name: CreateDeviceModelAssetAttachment :one
+const createDeviceModelAssetAttachment = `-- name: CreateDeviceModelAssetAttachment :exec
 INSERT INTO asset_attachments (asset_id, device_model_id)
 VALUES ($1, $2)
-RETURNING
-  id,
-  asset_id,
-  location_id,
-  building_id,
-  position,
-  caption,
-  created_at,
-  updated_at,
-  device_model_id,
-  floor_id,
-  room_id
 `
 
 type CreateDeviceModelAssetAttachmentParams struct {
@@ -155,40 +117,14 @@ type CreateDeviceModelAssetAttachmentParams struct {
 	DeviceModelID *uuid.UUID
 }
 
-func (q *Queries) CreateDeviceModelAssetAttachment(ctx context.Context, arg CreateDeviceModelAssetAttachmentParams) (AssetAttachment, error) {
-	row := q.db.QueryRow(ctx, createDeviceModelAssetAttachment, arg.AssetID, arg.DeviceModelID)
-	var i AssetAttachment
-	err := row.Scan(
-		&i.ID,
-		&i.AssetID,
-		&i.LocationID,
-		&i.BuildingID,
-		&i.Position,
-		&i.Caption,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeviceModelID,
-		&i.FloorID,
-		&i.RoomID,
-	)
-	return i, err
+func (q *Queries) CreateDeviceModelAssetAttachment(ctx context.Context, arg CreateDeviceModelAssetAttachmentParams) error {
+	_, err := q.db.Exec(ctx, createDeviceModelAssetAttachment, arg.AssetID, arg.DeviceModelID)
+	return err
 }
 
-const createFloorAssetAttachment = `-- name: CreateFloorAssetAttachment :one
+const createFloorAssetAttachment = `-- name: CreateFloorAssetAttachment :exec
 INSERT INTO asset_attachments (asset_id, floor_id)
 VALUES ($1, $2)
-RETURNING
-  id,
-  asset_id,
-  location_id,
-  building_id,
-  position,
-  caption,
-  created_at,
-  updated_at,
-  device_model_id,
-  floor_id,
-  room_id
 `
 
 type CreateFloorAssetAttachmentParams struct {
@@ -196,40 +132,14 @@ type CreateFloorAssetAttachmentParams struct {
 	FloorID *uuid.UUID
 }
 
-func (q *Queries) CreateFloorAssetAttachment(ctx context.Context, arg CreateFloorAssetAttachmentParams) (AssetAttachment, error) {
-	row := q.db.QueryRow(ctx, createFloorAssetAttachment, arg.AssetID, arg.FloorID)
-	var i AssetAttachment
-	err := row.Scan(
-		&i.ID,
-		&i.AssetID,
-		&i.LocationID,
-		&i.BuildingID,
-		&i.Position,
-		&i.Caption,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeviceModelID,
-		&i.FloorID,
-		&i.RoomID,
-	)
-	return i, err
+func (q *Queries) CreateFloorAssetAttachment(ctx context.Context, arg CreateFloorAssetAttachmentParams) error {
+	_, err := q.db.Exec(ctx, createFloorAssetAttachment, arg.AssetID, arg.FloorID)
+	return err
 }
 
-const createLocationAssetAttachment = `-- name: CreateLocationAssetAttachment :one
+const createLocationAssetAttachment = `-- name: CreateLocationAssetAttachment :exec
 INSERT INTO asset_attachments (asset_id, location_id)
 VALUES ($1, $2)
-RETURNING
-  id,
-  asset_id,
-  location_id,
-  building_id,
-  position,
-  caption,
-  created_at,
-  updated_at,
-  device_model_id,
-  floor_id,
-  room_id
 `
 
 type CreateLocationAssetAttachmentParams struct {
@@ -237,40 +147,14 @@ type CreateLocationAssetAttachmentParams struct {
 	LocationID *uuid.UUID
 }
 
-func (q *Queries) CreateLocationAssetAttachment(ctx context.Context, arg CreateLocationAssetAttachmentParams) (AssetAttachment, error) {
-	row := q.db.QueryRow(ctx, createLocationAssetAttachment, arg.AssetID, arg.LocationID)
-	var i AssetAttachment
-	err := row.Scan(
-		&i.ID,
-		&i.AssetID,
-		&i.LocationID,
-		&i.BuildingID,
-		&i.Position,
-		&i.Caption,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeviceModelID,
-		&i.FloorID,
-		&i.RoomID,
-	)
-	return i, err
+func (q *Queries) CreateLocationAssetAttachment(ctx context.Context, arg CreateLocationAssetAttachmentParams) error {
+	_, err := q.db.Exec(ctx, createLocationAssetAttachment, arg.AssetID, arg.LocationID)
+	return err
 }
 
-const createRoomAssetAttachment = `-- name: CreateRoomAssetAttachment :one
+const createRoomAssetAttachment = `-- name: CreateRoomAssetAttachment :exec
 INSERT INTO asset_attachments (asset_id, room_id)
 VALUES ($1, $2)
-RETURNING
-  id,
-  asset_id,
-  location_id,
-  building_id,
-  position,
-  caption,
-  created_at,
-  updated_at,
-  device_model_id,
-  floor_id,
-  room_id
 `
 
 type CreateRoomAssetAttachmentParams struct {
@@ -278,23 +162,9 @@ type CreateRoomAssetAttachmentParams struct {
 	RoomID  *uuid.UUID
 }
 
-func (q *Queries) CreateRoomAssetAttachment(ctx context.Context, arg CreateRoomAssetAttachmentParams) (AssetAttachment, error) {
-	row := q.db.QueryRow(ctx, createRoomAssetAttachment, arg.AssetID, arg.RoomID)
-	var i AssetAttachment
-	err := row.Scan(
-		&i.ID,
-		&i.AssetID,
-		&i.LocationID,
-		&i.BuildingID,
-		&i.Position,
-		&i.Caption,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeviceModelID,
-		&i.FloorID,
-		&i.RoomID,
-	)
-	return i, err
+func (q *Queries) CreateRoomAssetAttachment(ctx context.Context, arg CreateRoomAssetAttachmentParams) error {
+	_, err := q.db.Exec(ctx, createRoomAssetAttachment, arg.AssetID, arg.RoomID)
+	return err
 }
 
 const deleteAsset = `-- name: DeleteAsset :one

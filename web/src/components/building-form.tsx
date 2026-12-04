@@ -13,9 +13,10 @@ import { StatusField } from '#/components/form/status-field'
 import { TextField } from '#/components/form/text-field'
 import { TextareaField } from '#/components/form/textarea-field'
 import { FormSection } from '#/components/form-section'
-import { addressToValue, emptyAddress } from '#/lib/address'
+import { addressToRequest, addressToValue, emptyAddress } from '#/lib/address'
 import type { AddressValue } from '#/lib/address'
 import { useWorldMap } from '#/lib/map'
+import { optional } from '#/lib/utils'
 import { useForm } from '@tanstack/react-form'
 import { useEffect } from 'react'
 import type { ReactElement } from 'react'
@@ -50,6 +51,23 @@ export function buildingToValues(
     notes: building.notes ?? '',
     status: building.status,
     footprint: building.footprint,
+  }
+}
+
+/**
+ * The fields create and update share. The footprint is passed on its own:
+ * saving waits until one is drawn, so the caller has already checked it.
+ */
+export function buildingToRequest(
+  values: BuildingFormValues,
+  footprint: MultiPolygon,
+) {
+  return {
+    name: values.name,
+    locationId: values.locationId,
+    address: addressToRequest(values.address),
+    footprint,
+    notes: optional(values.notes),
   }
 }
 

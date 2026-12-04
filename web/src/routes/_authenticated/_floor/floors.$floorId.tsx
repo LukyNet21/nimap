@@ -25,24 +25,16 @@ import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
 import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
 import { RelatedLink, RelatedList } from '#/components/related-list'
 import { RoomTypeIcon } from '#/components/room-type-icon'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog, AlertDialogTrigger } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { TabsContent } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/toast'
 import { useCan } from '#/lib/auth'
-import { useLifecycleStatusLabels } from '#/lib/lifecycle'
-import type { LifecycleStatus } from '#/lib/lifecycle'
+import {
+  useLifecycleStatusChange,
+  useLifecycleStatusLabels,
+} from '#/lib/lifecycle'
 import { useFloorView } from '#/components/floor/floor-view'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
@@ -52,7 +44,6 @@ import { useTranslation } from 'react-i18next'
 import * as zod from 'zod'
 
 const TABS = ['rooms', 'devices', 'plan', 'overview', 'files'] as const
-type Tab = (typeof TABS)[number]
 
 export const Route = createFileRoute('/_authenticated/_floor/floors/$floorId')({
   validateSearch: zod.object({
@@ -71,6 +62,12 @@ function ViewFloor() {
   const { data, isPending } = useGetFloor(floorId)
   const deleteFloor = useDeleteFloor()
   const updateStatus = useUpdateFloorStatus()
+  const changeStatus = useLifecycleStatusChange({
+    namespace: 'floors',
+    mutation: updateStatus,
+    id: floorId,
+    queryKeys: [getGetFloorQueryKey(floorId), getListFloorsQueryKey()],
+  })
   const queryClient = useQueryClient()
   const { frame } = useFloorView()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -138,43 +135,6 @@ function ViewFloor() {
 
   const name = floor.name
 
-  async function handleStatusChange(status: LifecycleStatus) {
-    try {
-      const res = await updateStatus.mutateAsync({
-        id: floorId,
-        data: { status },
-      })
-
-      if (res.status !== 200) {
-        toast.add({
-          type: 'error',
-          title: t('common:errors.couldNotChangeStatus'),
-          description: res.data.detail ?? t('detail.stayed', { name }),
-        })
-        return
-      }
-    } catch {
-      toast.add({
-        type: 'error',
-        title: t('common:errors.couldNotChangeStatus'),
-        description: t('common:errors.requestFailed'),
-      })
-      return
-    }
-
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: getGetFloorQueryKey(floorId) }),
-      queryClient.invalidateQueries({ queryKey: getListFloorsQueryKey() }),
-    ])
-    toast.add({
-      type: 'success',
-      description: t('detail.statusChanged', {
-        name,
-        status: lifecycleStatusLabels[status].toLowerCase(),
-      }),
-    })
-  }
-
   async function handleDelete() {
     try {
       const res = await deleteFloor.mutateAsync({ id: floorId })
@@ -221,12 +181,10 @@ function ViewFloor() {
     <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
       <RecordTabs
         value={tab}
-        onValueChange={(value) =>
+        defaultTab="rooms"
+        onTabChange={(next) =>
           navigate({
-            search: (search) => ({
-              ...search,
-              tab: value === 'rooms' ? undefined : (value as Tab),
-            }),
+            search: (search) => ({ ...search, tab: next }),
             replace: true,
           })
         }
@@ -273,7 +231,7 @@ function ViewFloor() {
           summary={
             <LifecycleStatusSelect
               value={floor.status}
-              onValueChange={handleStatusChange}
+              onValueChange={(status) => changeStatus(status, name)}
               readOnly={!canWrite}
               disabled={updateStatus.isPending}
               aria-label={t('detail.status')}
@@ -397,33 +355,20 @@ function ViewFloor() {
         </Panel>
       </RecordTabs>
 
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Trash2 />
-          </AlertDialogMedia>
-          <AlertDialogTitle>{t('delete.title', { name })}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('delete.description', {
-              decommissioned: lifecycleStatusLabels.decommissioned,
-            })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel variant="outline" disabled={deleteFloor.isPending}>
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteFloor.isPending}
-            onClick={handleDelete}
-          >
-            {deleteFloor.isPending
-              ? t('common:actions.deleting')
-              : t('delete.label')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmDialog
+        icon={<Trash2 />}
+        title={t('delete.title', { name })}
+        description={t('delete.description', {
+          decommissioned: lifecycleStatusLabels.decommissioned,
+        })}
+        confirm={
+          deleteFloor.isPending
+            ? t('common:actions.deleting')
+            : t('delete.label')
+        }
+        pending={deleteFloor.isPending}
+        onConfirm={handleDelete}
+      />
     </AlertDialog>
   )
 }

@@ -3,6 +3,7 @@ import { useListUsers } from '#/api/admin/admin'
 import type { User } from '#/api/model'
 import { DataTable } from '#/components/data-table/data-table'
 import { DataTableColumnHeader } from '#/components/data-table/data-table-column-header'
+import { searchTexts } from '#/components/data-table/data-table-features'
 import type { DataTableFeatures } from '#/components/data-table/data-table-features'
 import { TableSkeleton } from '#/components/data-table/table-skeleton'
 import { Panel } from '#/components/panel'
@@ -35,14 +36,7 @@ function useColumns() {
               {t('fields.username')}
             </DataTableColumnHeader>
           ),
-          filterFn: (row, _columnId, filterValue) => {
-            const needle = String(filterValue).toLowerCase()
-
-            return (
-              row.original.username.toLowerCase().includes(needle) ||
-              row.original.email.toLowerCase().includes(needle)
-            )
-          },
+          filterFn: searchTexts((user) => [user.username, user.email]),
           cell: ({ row, getValue }) => (
             <Link
               to="/admin/users/$userId"

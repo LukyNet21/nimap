@@ -14,16 +14,8 @@ import { Panel } from '#/components/panel'
 import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
 import { TagBadge, TagDot } from '#/components/tag-badge'
 import type { TagKind } from '#/components/tag-badge'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -179,11 +171,9 @@ function AllTags() {
   return (
     <RecordTabs
       value={kind}
-      onValueChange={(value) =>
-        navigate({
-          search: { kind: value === 'device' ? undefined : (value as TagKind) },
-          replace: true,
-        })
+      defaultTab="device"
+      onTabChange={(next) =>
+        navigate({ search: { kind: next }, replace: true })
       }
     >
       <Panel
@@ -238,8 +228,9 @@ function AllTags() {
 
 /**
  * Creates a tag of the current kind, or renames and recolours one, with the
- * way to delete it. Saving refreshes the lists, since every record carrying
- * the tag shows its name and colour.
+ * way to delete it. A tag shows on every record that carries it, in every
+ * list and detail, so saving reads everything again rather than chasing each
+ * place it appears.
  */
 function TagDialog({
   kind,
@@ -262,12 +253,6 @@ function TagDialog({
   const [color, setColor] = useState<TagColor>(tag?.color ?? nextColor)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const pending = createTag.isPending || updateTag.isPending
-
-  // A tag shows on every record that carries it, in every list and detail,
-  // so everything is read again rather than chasing each place it appears.
-  async function refresh() {
-    await queryClient.invalidateQueries()
-  }
 
   async function save() {
     const trimmed = name.trim()
@@ -298,7 +283,7 @@ function TagDialog({
       return
     }
 
-    await refresh()
+    await queryClient.invalidateQueries()
     toast.add({
       type: 'success',
       description: t(tag ? 'form.saved' : 'form.created', { name: trimmed }),
@@ -328,7 +313,7 @@ function TagDialog({
       return
     }
 
-    await refresh()
+    await queryClient.invalidateQueries()
     toast.add({
       type: 'success',
       description: t('delete.deleted', { name: tag.name }),
@@ -430,33 +415,17 @@ function TagDialog({
 
       {tag && (
         <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
-          <AlertDialogContent size="sm">
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t('delete.title', { name: tag.name })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {tag.usageCount === 0
-                  ? t('delete.unused')
-                  : `${t(`delete.used_${kind}`, { count: tag.usageCount })} ${t('delete.keep')}`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel
-                variant="outline"
-                disabled={deleteTag.isPending}
-              >
-                {t('common:actions.cancel')}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                disabled={deleteTag.isPending}
-                onClick={remove}
-              >
-                {t('delete.label')}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
+          <ConfirmDialog
+            title={t('delete.title', { name: tag.name })}
+            description={
+              tag.usageCount === 0
+                ? t('delete.unused')
+                : `${t(`delete.used_${kind}`, { count: tag.usageCount })} ${t('delete.keep')}`
+            }
+            confirm={t('delete.label')}
+            pending={deleteTag.isPending}
+            onConfirm={remove}
+          />
         </AlertDialog>
       )}
     </>

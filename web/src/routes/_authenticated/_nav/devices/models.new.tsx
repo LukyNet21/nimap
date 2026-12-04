@@ -11,7 +11,7 @@ import {
   deviceModelToCopyValues,
   deviceModelToRequest,
   emptyDeviceModelValues,
-  formatModelName,
+  formatModelFullName,
 } from '#/lib/device-models'
 import type { DeviceModelFormValues } from '#/lib/device-models'
 import { useQueryClient } from '@tanstack/react-query'
@@ -64,11 +64,7 @@ function NewDeviceModel() {
       defaultValues={
         copied ? deviceModelToCopyValues(copied) : emptyDeviceModelValues
       }
-      copiedFrom={
-        copied
-          ? `${copied.manufacturer.name} ${formatModelName(copied)}`
-          : undefined
-      }
+      copiedFrom={copied ? formatModelFullName(copied) : undefined}
     />
   )
 }
@@ -106,7 +102,7 @@ function NewDeviceModelForm({
       toast.add({
         type: 'success',
         description: t('new.created', {
-          name: `${res.data.manufacturer.name} ${formatModelName(res.data)}`,
+          name: formatModelFullName(res.data),
         }),
       })
       navigate({

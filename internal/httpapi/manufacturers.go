@@ -157,11 +157,6 @@ func RegisterManufacturers(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		ctx context.Context,
 		in *CreateManufacturerInput,
 	) (*CreateManufacturerOutput, error) {
-		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindManufacturer, in.Body.TagIDs)
-		if err != nil {
-			return nil, err
-		}
-
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
@@ -187,15 +182,9 @@ func RegisterManufacturers(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			)
 		}
 
-		err = setTags(ctx, qtx, gen.TagKindManufacturer, manufacturer.ID, tagIDs)
+		err = setTags(ctx, qtx, gen.TagKindManufacturer, manufacturer.ID, in.Body.TagIDs, "manufacturer creation failed")
 		if err != nil {
-			if gone := tagGoneError(err); gone != nil {
-				return nil, gone
-			}
-
-			return nil, huma.Error500InternalServerError(
-				"manufacturer creation failed",
-			)
+			return nil, err
 		}
 
 		if err := tx.Commit(ctx); err != nil {
@@ -255,20 +244,9 @@ func RegisterManufacturers(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			)
 		}
 
-		tagIDs, err := tagIDsParam(ctx, qtx, gen.TagKindManufacturer, in.Body.TagIDs)
+		err = setTags(ctx, qtx, gen.TagKindManufacturer, manufacturer.ID, in.Body.TagIDs, "manufacturer update failed")
 		if err != nil {
 			return nil, err
-		}
-
-		err = setTags(ctx, qtx, gen.TagKindManufacturer, manufacturer.ID, tagIDs)
-		if err != nil {
-			if gone := tagGoneError(err); gone != nil {
-				return nil, gone
-			}
-
-			return nil, huma.Error500InternalServerError(
-				"manufacturer update failed",
-			)
 		}
 
 		if err := tx.Commit(ctx); err != nil {
@@ -302,9 +280,7 @@ func RegisterManufacturers(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 	) (*struct{}, error) {
 		affected, err := q.DeleteManufacturer(ctx, in.ID)
 		if err != nil {
-			var pgErr *pgconn.PgError
-			if !errors.As(err, &pgErr) ||
-				(pgErr.Code != "23001" && pgErr.Code != "23503") {
+			if !isStillReferenced(err) {
 				return nil, huma.Error500InternalServerError(
 					"manufacturer deletion failed",
 				)

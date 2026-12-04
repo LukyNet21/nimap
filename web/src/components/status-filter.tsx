@@ -5,7 +5,10 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-import { useLifecycleStatusOptions } from '#/lib/lifecycle'
+import {
+  ALL_LIFECYCLE_STATUSES,
+  useLifecycleStatusOptions,
+} from '#/lib/lifecycle'
 import type { LifecycleStatus } from '#/lib/lifecycle'
 import { ListFilter } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -46,17 +49,13 @@ export function StatusFilter({
               // Something has to stay shown: an empty filter would send the API
               // no statuses at all, and it would answer with its own default.
               disabled={checked && value.length === 1}
-              onCheckedChange={(next) => {
-                const selected = new Set(value)
-                if (next) selected.add(status)
-                else selected.delete(status)
-
+              onCheckedChange={(next) =>
                 onChange(
-                  lifecycleStatusOptions
-                    .map(([item]) => item)
-                    .filter((item) => selected.has(item)),
+                  ALL_LIFECYCLE_STATUSES.filter((item) =>
+                    item === status ? next : value.includes(item),
+                  ),
                 )
-              }}
+              }
             >
               {label}
             </DropdownMenuCheckboxItem>

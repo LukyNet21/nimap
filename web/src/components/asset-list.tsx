@@ -6,17 +6,8 @@ import {
   useListAssets,
 } from '#/api/assets/assets'
 import type { AssetAttachmentResponse, ListAssetsParams } from '#/api/model'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -217,32 +208,21 @@ export function AssetList({
         }
       />
 
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Trash2 />
-          </AlertDialogMedia>
-          <AlertDialogTitle>{t('remove.title')}</AlertDialogTitle>
-          <AlertDialogDescription>
+      <ConfirmDialog
+        icon={<Trash2 />}
+        title={t('remove.title')}
+        description={
+          <>
             <span className="mb-2 block line-clamp-2 font-medium break-all text-foreground">
               {removing?.asset.title}
             </span>
             {t('remove.description')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel variant="outline" disabled={remove.isPending}>
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={remove.isPending}
-            onClick={handleRemove}
-          >
-            {remove.isPending ? t('remove.submitting') : t('remove.submit')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+          </>
+        }
+        confirm={remove.isPending ? t('remove.submitting') : t('remove.submit')}
+        pending={remove.isPending}
+        onConfirm={handleRemove}
+      />
     </AlertDialog>
   )
 }

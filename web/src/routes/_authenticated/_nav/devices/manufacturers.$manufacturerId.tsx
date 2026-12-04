@@ -19,18 +19,8 @@ import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
 import { TagList } from '#/components/tag-badge'
 import { RelatedLink, RelatedList } from '#/components/related-list'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog, AlertDialogTrigger } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { TabsContent } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/toast'
@@ -46,7 +36,6 @@ import * as zod from 'zod'
 
 /** The tabs this page has; anything else in the address falls back to the first. */
 const TABS = ['overview', 'models'] as const
-type Tab = (typeof TABS)[number]
 
 export const Route = createFileRoute(
   '/_authenticated/_nav/devices/manufacturers/$manufacturerId',
@@ -133,13 +122,9 @@ function ViewManufacturer() {
     <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
       <RecordTabs
         value={tab}
-        onValueChange={(value) =>
-          navigate({
-            search: {
-              tab: value === 'overview' ? undefined : (value as Tab),
-            },
-            replace: true,
-          })
+        defaultTab="overview"
+        onTabChange={(next) =>
+          navigate({ search: { tab: next }, replace: true })
         }
       >
         <Panel
@@ -262,36 +247,18 @@ function ViewManufacturer() {
         </Panel>
       </RecordTabs>
 
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Trash2 />
-          </AlertDialogMedia>
-          <AlertDialogTitle>
-            {t('delete.title', { name: manufacturer.name })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('delete.description')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel
-            variant="outline"
-            disabled={deleteManufacturer.isPending}
-          >
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteManufacturer.isPending}
-            onClick={handleDelete}
-          >
-            {deleteManufacturer.isPending
-              ? t('common:actions.deleting')
-              : t('delete.label')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmDialog
+        icon={<Trash2 />}
+        title={t('delete.title', { name: manufacturer.name })}
+        description={t('delete.description')}
+        confirm={
+          deleteManufacturer.isPending
+            ? t('common:actions.deleting')
+            : t('delete.label')
+        }
+        pending={deleteManufacturer.isPending}
+        onConfirm={handleDelete}
+      />
     </AlertDialog>
   )
 }

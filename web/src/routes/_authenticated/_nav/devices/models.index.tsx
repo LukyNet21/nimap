@@ -8,6 +8,7 @@ import {
 import type { DeviceModelResponse } from '#/api/model'
 import { DataTable } from '#/components/data-table/data-table'
 import { DataTableColumnHeader } from '#/components/data-table/data-table-column-header'
+import { searchTexts } from '#/components/data-table/data-table-features'
 import type { DataTableFeatures } from '#/components/data-table/data-table-features'
 import { MutedCell } from '#/components/data-table/muted-cell'
 import { TableSkeleton } from '#/components/data-table/table-skeleton'
@@ -101,20 +102,15 @@ function useColumns() {
             </DataTableColumnHeader>
           ),
           sortFn: 'text',
-          filterFn: (row, _columnId, filterValue) => {
-            const needle = String(filterValue).toLowerCase()
-            const model = row.original
-
-            return [
-              model.name,
-              model.displayName,
-              model.variant,
-              model.partNumber,
-              model.manufacturer.name,
-              model.deviceType.name,
-              ...model.tags.map((tag) => tag.name),
-            ].some((text) => text?.toLowerCase().includes(needle))
-          },
+          filterFn: searchTexts((model) => [
+            model.name,
+            model.displayName,
+            model.variant,
+            model.partNumber,
+            model.manufacturer.name,
+            model.deviceType.name,
+            ...model.tags.map((tag) => tag.name),
+          ]),
           cell: ({ row }) => (
             <div className="grid gap-0.5">
               <Link

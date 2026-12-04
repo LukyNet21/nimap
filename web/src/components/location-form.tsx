@@ -16,8 +16,9 @@ import { StatusField } from '#/components/form/status-field'
 import { TextField } from '#/components/form/text-field'
 import { TextareaField } from '#/components/form/textarea-field'
 import { FormSection } from '#/components/form-section'
-import { addressToValue, emptyAddress } from '#/lib/address'
+import { addressToRequest, addressToValue, emptyAddress } from '#/lib/address'
 import { useWorldMap } from '#/lib/map'
+import { optional } from '#/lib/utils'
 import { useForm } from '@tanstack/react-form'
 import type { ReactElement } from 'react'
 import { useEffect } from 'react'
@@ -60,6 +61,18 @@ export function locationToValues(
     representativePoint: location.representativePointManual
       ? location.representativePoint
       : undefined,
+  }
+}
+
+/** The fields create and update share; an empty field is left out. */
+export function locationToRequest(values: LocationFormValues) {
+  return {
+    parentId: values.parentId,
+    name: values.name,
+    address: addressToRequest(values.address),
+    area: values.area,
+    representativePoint: values.representativePoint,
+    notes: optional(values.notes),
   }
 }
 

@@ -2,14 +2,16 @@ import {
   getListBuildingsQueryKey,
   useCreateBuilding,
 } from '#/api/buildings/buildings'
-import { BuildingForm, emptyBuildingValues } from '#/components/building-form'
+import {
+  BuildingForm,
+  buildingToRequest,
+  emptyBuildingValues,
+} from '#/components/building-form'
 import type { BuildingFormValues } from '#/components/building-form'
 import { Panel } from '#/components/panel'
 import { toast } from '#/components/ui/toast'
-import { addressToRequest } from '#/lib/address'
 import { can } from '#/lib/auth'
 import { useWorldMap } from '#/lib/map'
-import { optional } from '#/lib/utils'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -47,11 +49,7 @@ function NewBuilding() {
     try {
       const res = await createBuilding.mutateAsync({
         data: {
-          name: value.name,
-          locationId: value.locationId,
-          address: addressToRequest(value.address),
-          footprint: value.footprint,
-          notes: optional(value.notes),
+          ...buildingToRequest(value, value.footprint),
           status: value.status,
         },
       })

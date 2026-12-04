@@ -131,18 +131,78 @@ func (q *Queries) DeleteDraftFloorPlanVersion(ctx context.Context, id uuid.UUID)
 	return i, err
 }
 
-const getActiveFloorPlanVersionID = `-- name: GetActiveFloorPlanVersionID :one
-SELECT id
-FROM floor_plan_versions
-WHERE floor_id = $1
-  AND status = 'active'
+const getActiveFloorPlanVersion = `-- name: GetActiveFloorPlanVersion :one
+SELECT
+  v.id,
+  v.floor_id,
+  v.source_asset_id,
+  v.source_page,
+  v.raster_asset_id,
+  ST_X(v.anchor)::float8 AS anchor_lon,
+  ST_Y(v.anchor)::float8 AS anchor_lat,
+  v.rotation,
+  v.pixel_size,
+  v.description,
+  v.status,
+  v.created_at,
+  v.updated_at,
+  v.activated_at,
+  s.original_filename AS source_filename,
+  s.content_type AS source_content_type,
+  r.width AS raster_width,
+  r.height AS raster_height
+FROM floor_plan_versions v
+JOIN assets s ON s.id = v.source_asset_id
+JOIN assets r ON r.id = v.raster_asset_id
+WHERE v.floor_id = $1
+  AND v.status = 'active'
 `
 
-func (q *Queries) GetActiveFloorPlanVersionID(ctx context.Context, floorID uuid.UUID) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, getActiveFloorPlanVersionID, floorID)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
+type GetActiveFloorPlanVersionRow struct {
+	ID                uuid.UUID
+	FloorID           uuid.UUID
+	SourceAssetID     uuid.UUID
+	SourcePage        *int16
+	RasterAssetID     uuid.UUID
+	AnchorLon         float64
+	AnchorLat         float64
+	Rotation          float64
+	PixelSize         float64
+	Description       *string
+	Status            FloorPlanStatus
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	ActivatedAt       *time.Time
+	SourceFilename    string
+	SourceContentType string
+	RasterWidth       *int32
+	RasterHeight      *int32
+}
+
+func (q *Queries) GetActiveFloorPlanVersion(ctx context.Context, floorID uuid.UUID) (GetActiveFloorPlanVersionRow, error) {
+	row := q.db.QueryRow(ctx, getActiveFloorPlanVersion, floorID)
+	var i GetActiveFloorPlanVersionRow
+	err := row.Scan(
+		&i.ID,
+		&i.FloorID,
+		&i.SourceAssetID,
+		&i.SourcePage,
+		&i.RasterAssetID,
+		&i.AnchorLon,
+		&i.AnchorLat,
+		&i.Rotation,
+		&i.PixelSize,
+		&i.Description,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ActivatedAt,
+		&i.SourceFilename,
+		&i.SourceContentType,
+		&i.RasterWidth,
+		&i.RasterHeight,
+	)
+	return i, err
 }
 
 const getFloorBuildingExtent = `-- name: GetFloorBuildingExtent :one

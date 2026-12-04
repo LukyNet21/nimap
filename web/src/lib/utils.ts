@@ -11,7 +11,7 @@ export function cn(...inputs: ClassValue[]) {
  * exactly as typed, spaces included, and refuses an optional field that is
  * present but blank, so "" is left out of the request rather than sent.
  */
-export function optional(value: string): string | undefined {
+export function optional<T extends string>(value: T | ''): T | undefined {
   return value === '' ? undefined : value
 }
 
@@ -25,11 +25,11 @@ export function containsFilter(
   search: string,
   keywords?: string[],
 ) {
-  const haystack = (keywords ?? []).join(' ').toLowerCase()
+  const keywordText = (keywords ?? []).join(' ').toLowerCase()
   return search
     .toLowerCase()
     .split(/\s+/)
-    .every((word) => haystack.includes(word))
+    .every((word) => keywordText.includes(word))
     ? 1
     : 0
 }

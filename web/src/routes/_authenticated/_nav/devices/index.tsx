@@ -6,6 +6,7 @@ import { DeviceResponseStatus, ListDeviceModelsStatusItem } from '#/api/model'
 import type { DeviceResponse } from '#/api/model'
 import { DataTable } from '#/components/data-table/data-table'
 import { DataTableColumnHeader } from '#/components/data-table/data-table-column-header'
+import { searchTexts } from '#/components/data-table/data-table-features'
 import type { DataTableFeatures } from '#/components/data-table/data-table-features'
 import { MutedCell } from '#/components/data-table/muted-cell'
 import { TableSkeleton } from '#/components/data-table/table-skeleton'
@@ -19,7 +20,7 @@ import { TagList } from '#/components/tag-badge'
 import { TagFilter } from '#/components/tag-filter'
 import { Button } from '#/components/ui/button'
 import { useCan } from '#/lib/auth'
-import { formatModelName } from '#/lib/device-models'
+import { formatModelFullName } from '#/lib/device-models'
 import { formatDeviceModel } from '#/lib/devices'
 import {
   DEFAULT_LIFECYCLE_STATUSES,
@@ -82,24 +83,19 @@ function useColumns() {
             </DataTableColumnHeader>
           ),
           sortFn: 'text',
-          filterFn: (row, _columnId, filterValue) => {
-            const needle = String(filterValue).toLowerCase()
-            const device = row.original
-
-            return [
-              device.code,
-              device.name,
-              device.physicalLabel,
-              device.model?.name,
-              device.manufacturer?.name,
-              device.deviceType.name,
-              device.serialNumber,
-              device.inventoryNumber,
-              device.managementIp,
-              device.hostname,
-              ...device.tags.map((tag) => tag.name),
-            ].some((text) => text?.toLowerCase().includes(needle))
-          },
+          filterFn: searchTexts((device) => [
+            device.code,
+            device.name,
+            device.physicalLabel,
+            device.model?.name,
+            device.manufacturer?.name,
+            device.deviceType.name,
+            device.serialNumber,
+            device.inventoryNumber,
+            device.managementIp,
+            device.hostname,
+            ...device.tags.map((tag) => tag.name),
+          ]),
           cell: ({ row }) => (
             <Link
               to="/devices/$deviceId"
@@ -286,7 +282,7 @@ function AllDevices() {
       ? models.data
           .map((model) => ({
             value: model.id,
-            label: `${model.manufacturer.name} ${formatModelName(model)}`,
+            label: formatModelFullName(model),
           }))
           .sort((a, b) => a.label.localeCompare(b.label))
       : []

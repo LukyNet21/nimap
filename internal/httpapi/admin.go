@@ -81,17 +81,7 @@ func RegisterAdmin(api huma.API, q *gen.Queries) {
 
 		result := make([]User, 0, len(users))
 		for _, user := range users {
-			result = append(result, User{
-				ID:          user.ID,
-				Username:    user.Username,
-				Email:       user.Email,
-				Role:        apitypes.Role(user.Role),
-				Permissions: permissionStrings(user.RoleID),
-				CreatedAt:   user.CreatedAt,
-				UpdatedAt:   user.UpdatedAt,
-				HasPassword: user.HasPassword,
-				Identities:  orEmpty(identities[user.ID]),
-			})
+			result = append(result, userResponse(gen.GetUserByIDRow(user), identities[user.ID]))
 		}
 
 		return &ListUsersOutput{Body: result}, nil
@@ -118,17 +108,7 @@ func RegisterAdmin(api huma.API, q *gen.Queries) {
 			return nil, huma.Error500InternalServerError("could not load user")
 		}
 
-		return &UserOutput{Body: User{
-			ID:          user.ID,
-			Username:    user.Username,
-			Email:       user.Email,
-			Role:        apitypes.Role(user.Role),
-			Permissions: permissionStrings(user.RoleID),
-			CreatedAt:   user.CreatedAt,
-			UpdatedAt:   user.UpdatedAt,
-			HasPassword: user.HasPassword,
-			Identities:  identities,
-		}}, nil
+		return &UserOutput{Body: userResponse(user, identities)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -170,17 +150,16 @@ func RegisterAdmin(api huma.API, q *gen.Queries) {
 			return nil, huma.Error500InternalServerError("could not load user")
 		}
 
-		return &UserOutput{Body: User{
+		return &UserOutput{Body: userResponse(gen.GetUserByIDRow{
 			ID:          user.ID,
 			Username:    user.Username,
 			Email:       user.Email,
-			Role:        apitypes.Role(role),
-			Permissions: permissionStrings(user.RoleID),
+			RoleID:      user.RoleID,
 			CreatedAt:   user.CreatedAt,
 			UpdatedAt:   user.UpdatedAt,
+			Role:        role,
 			HasPassword: user.HasPassword,
-			Identities:  identities,
-		}}, nil
+		}, identities)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -217,17 +196,7 @@ func RegisterAdmin(api huma.API, q *gen.Queries) {
 			return nil, huma.Error500InternalServerError("could not load user")
 		}
 
-		return &UserOutput{Body: User{
-			ID:          user.ID,
-			Username:    user.Username,
-			Email:       user.Email,
-			Role:        apitypes.Role(user.Role),
-			Permissions: permissionStrings(user.RoleID),
-			CreatedAt:   user.CreatedAt,
-			UpdatedAt:   user.UpdatedAt,
-			HasPassword: user.HasPassword,
-			Identities:  identities,
-		}}, nil
+		return &UserOutput{Body: userResponse(gen.GetUserByIDRow(user), identities)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -274,17 +243,7 @@ func RegisterAdmin(api huma.API, q *gen.Queries) {
 			return nil, huma.Error500InternalServerError("could not load user")
 		}
 
-		return &UserOutput{Body: User{
-			ID:          user.ID,
-			Username:    user.Username,
-			Email:       user.Email,
-			Role:        apitypes.Role(user.Role),
-			Permissions: permissionStrings(user.RoleID),
-			CreatedAt:   user.CreatedAt,
-			UpdatedAt:   user.UpdatedAt,
-			HasPassword: user.HasPassword,
-			Identities:  identities,
-		}}, nil
+		return &UserOutput{Body: userResponse(gen.GetUserByIDRow(user), identities)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -419,12 +378,4 @@ func keepLastAdmin(ctx context.Context, q *gen.Queries, target uuid.UUID) error 
 	}
 
 	return nil
-}
-
-// orEmpty keeps a nil list from encoding as null.
-func orEmpty[T any](list []T) []T {
-	if list == nil {
-		return []T{}
-	}
-	return list
 }

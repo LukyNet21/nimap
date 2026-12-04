@@ -2,14 +2,16 @@ import {
   getListLocationsQueryKey,
   useCreateLocation,
 } from '#/api/locations/locations'
-import { emptyLocationValues, LocationForm } from '#/components/location-form'
+import {
+  emptyLocationValues,
+  LocationForm,
+  locationToRequest,
+} from '#/components/location-form'
 import type { LocationFormValues } from '#/components/location-form'
 import { Panel } from '#/components/panel'
 import { toast } from '#/components/ui/toast'
-import { addressToRequest } from '#/lib/address'
 import { can } from '#/lib/auth'
 import { useWorldMap } from '#/lib/map'
-import { optional } from '#/lib/utils'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -42,15 +44,7 @@ function NewLocation() {
   async function handleSubmit(value: LocationFormValues) {
     try {
       const res = await createLocation.mutateAsync({
-        data: {
-          parentId: value.parentId,
-          name: value.name,
-          address: addressToRequest(value.address),
-          area: value.area,
-          representativePoint: value.representativePoint,
-          notes: optional(value.notes),
-          status: value.status,
-        },
+        data: { ...locationToRequest(value), status: value.status },
       })
 
       if (res.status !== 201) {

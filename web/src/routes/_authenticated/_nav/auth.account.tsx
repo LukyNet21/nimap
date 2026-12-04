@@ -26,6 +26,7 @@ import { IdentityList } from '#/components/identity-list'
 import { Panel } from '#/components/panel'
 import { RoleBadge } from '#/components/role-badge'
 import { asRole } from '#/lib/roles'
+import { optional } from '#/lib/utils'
 import { ChoiceField } from '#/components/form/choice-field'
 import { SelectField } from '#/components/form/select-field'
 import { TextField } from '#/components/form/text-field'
@@ -284,7 +285,7 @@ function PreferencesForm({
       const res = await updatePreferences.mutateAsync({
         data: {
           ...value,
-          timezone: value.timezone === '' ? undefined : value.timezone,
+          timezone: optional(value.timezone),
         },
       })
 

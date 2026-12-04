@@ -2,6 +2,7 @@ import { useListLocations } from '#/api/locations/locations'
 import type { listLocationsResponse } from '#/api/locations/locations'
 import { useMatchRoute } from '@tanstack/react-router'
 import type { ExpressionSpecification } from 'maplibre-gl'
+import { useMemo } from 'react'
 import { Layer, Source } from 'react-map-gl/maplibre'
 import { useMapColors } from './colors'
 
@@ -46,26 +47,28 @@ export function LocationsSource() {
   // already renders it as ediable shape
   const hiddenId = edited ? edited.locationId : undefined
 
-  const { data } = useListLocations(undefined, {
+  const { data: features } = useListLocations(undefined, {
     query: { select: toFeatures },
   })
 
+  const data = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: (features ?? [])
+        .filter((feature) => feature.properties.id !== hiddenId)
+        .map((feature) => ({
+          ...feature,
+          properties: {
+            ...feature.properties,
+            selected: feature.properties.id === selectedId,
+          },
+        })),
+    }),
+    [features, hiddenId, selectedId],
+  )
+
   return (
-    <Source
-      type="geojson"
-      data={{
-        type: 'FeatureCollection',
-        features: (data ?? [])
-          .filter((feature) => feature.properties.id !== hiddenId)
-          .map((feature) => ({
-            ...feature,
-            properties: {
-              ...feature.properties,
-              selected: feature.properties.id === selectedId,
-            },
-          })),
-      }}
-    >
+    <Source type="geojson" data={data}>
       <Layer
         id="locations-fill"
         type="fill"

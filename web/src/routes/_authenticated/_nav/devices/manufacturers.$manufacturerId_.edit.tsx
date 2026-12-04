@@ -7,13 +7,13 @@ import {
 import type { ManufacturerResponse } from '#/api/model'
 import {
   ManufacturerForm,
+  manufacturerToRequest,
   manufacturerToValues,
 } from '#/components/manufacturer-form'
 import type { ManufacturerFormValues } from '#/components/manufacturer-form'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
 import { toast } from '#/components/ui/toast'
 import { can } from '#/lib/auth'
-import { optional } from '#/lib/utils'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -82,12 +82,7 @@ function EditManufacturerForm({
     try {
       const res = await updateManufacturer.mutateAsync({
         id: manufacturer.id,
-        data: {
-          name: value.name,
-          website: optional(value.website),
-          notes: optional(value.notes),
-          tagIds: value.tagIds,
-        },
+        data: manufacturerToRequest(value),
       })
 
       if (res.status !== 200) {

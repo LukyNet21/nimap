@@ -1,5 +1,6 @@
 import { useListBuildings } from '#/api/buildings/buildings'
 import type { listBuildingsResponse } from '#/api/buildings/buildings'
+import { useMemo } from 'react'
 import { Layer, Source } from 'react-map-gl/maplibre'
 import { useMapColors } from './colors'
 import { useMatchRoute } from '@tanstack/react-router'
@@ -23,7 +24,7 @@ export function BuildingsSource() {
   const matchRoute = useMatchRoute()
   const viewed = matchRoute({ to: '/buildings/$buildingId' })
   const edited = matchRoute({ to: '/buildings/$buildingId/edit' })
-  const { data } = useListBuildings(undefined, {
+  const { data: features } = useListBuildings(undefined, {
     query: {
       select: toFeatures,
     },
@@ -33,22 +34,24 @@ export function BuildingsSource() {
 
   const hiddenId = edited ? edited.buildingId : undefined
 
+  const data = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: (features ?? [])
+        .filter((feature) => feature.properties.id !== hiddenId)
+        .map((feature) => ({
+          ...feature,
+          properties: {
+            ...feature.properties,
+            selected: feature.properties.id === selectedId,
+          },
+        })),
+    }),
+    [features, hiddenId, selectedId],
+  )
+
   return (
-    <Source
-      type="geojson"
-      data={{
-        type: 'FeatureCollection',
-        features: (data ?? [])
-          .filter((feature) => feature.properties.id !== hiddenId)
-          .map((feature) => ({
-            ...feature,
-            properties: {
-              ...feature.properties,
-              selected: feature.properties.id === selectedId,
-            },
-          })),
-      }}
-    >
+    <Source type="geojson" data={data}>
       <Layer
         id="buildings"
         type="fill"

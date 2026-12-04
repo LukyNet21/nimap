@@ -5,12 +5,12 @@ import {
 import {
   emptyManufacturerValues,
   ManufacturerForm,
+  manufacturerToRequest,
 } from '#/components/manufacturer-form'
 import type { ManufacturerFormValues } from '#/components/manufacturer-form'
 import { Panel } from '#/components/panel'
 import { toast } from '#/components/ui/toast'
 import { can } from '#/lib/auth'
-import { optional } from '#/lib/utils'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -40,12 +40,7 @@ function NewManufacturer() {
   async function handleSubmit(value: ManufacturerFormValues) {
     try {
       const res = await createManufacturer.mutateAsync({
-        data: {
-          name: value.name,
-          website: optional(value.website),
-          notes: optional(value.notes),
-          tagIds: value.tagIds,
-        },
+        data: manufacturerToRequest(value),
       })
 
       if (res.status !== 201) {

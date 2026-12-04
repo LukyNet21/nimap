@@ -303,12 +303,6 @@ type SuggestLocationForFootprintRow struct {
 	Name string
 }
 
-// Picks the location whose area a footprint overlaps the most, so a building
-// drawn inside a campus lands in the campus rather than in whichever location
-// happened to be found first. Out-of-service locations are never suggested, and
-// neither are the ones nobody has drawn yet: `area IS NOT NULL` says so up
-// front, where the GIST index can use it, instead of leaving it to
-// ST_Intersects returning NULL.
 func (q *Queries) SuggestLocationForFootprint(ctx context.Context, footprint string) (SuggestLocationForFootprintRow, error) {
 	row := q.db.QueryRow(ctx, suggestLocationForFootprint, footprint)
 	var i SuggestLocationForFootprintRow
@@ -381,8 +375,6 @@ type UpdateLocationRow struct {
 	UpdatedAt                 time.Time
 }
 
-// Leaves the status alone: taking a location out of service is its own
-// operation, the same split the buildings queries make.
 func (q *Queries) UpdateLocation(ctx context.Context, arg UpdateLocationParams) (UpdateLocationRow, error) {
 	row := q.db.QueryRow(ctx, updateLocation,
 		arg.ParentID,

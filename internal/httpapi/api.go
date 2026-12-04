@@ -1,10 +1,13 @@
 package httpapi
 
 import (
+	"errors"
+
 	"github.com/alexedwards/scs/v2"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/nimap-dev/nimap/internal/auth"
@@ -78,4 +81,12 @@ func NewAPI(router chi.Router, version string, pool *pgxpool.Pool, sessions *scs
 	}
 
 	return api
+}
+
+// isStillReferenced reports whether a delete failed because other rows still
+// point at the record.
+func isStillReferenced(err error) bool {
+	var pgErr *pgconn.PgError
+
+	return errors.As(err, &pgErr) && (pgErr.Code == "23001" || pgErr.Code == "23503")
 }

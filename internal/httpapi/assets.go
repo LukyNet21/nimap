@@ -250,27 +250,27 @@ func RegisterAssets(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store *med
 		if attaching {
 			switch in.ResourceType {
 			case apitypes.ResourceTypeLocation:
-				_, err = qtx.CreateLocationAssetAttachment(ctx, gen.CreateLocationAssetAttachmentParams{
+				err = qtx.CreateLocationAssetAttachment(ctx, gen.CreateLocationAssetAttachmentParams{
 					AssetID:    asset.ID,
 					LocationID: &in.ResourceID,
 				})
 			case apitypes.ResourceTypeBuilding:
-				_, err = qtx.CreateBuildingAssetAttachment(ctx, gen.CreateBuildingAssetAttachmentParams{
+				err = qtx.CreateBuildingAssetAttachment(ctx, gen.CreateBuildingAssetAttachmentParams{
 					AssetID:    asset.ID,
 					BuildingID: &in.ResourceID,
 				})
 			case apitypes.ResourceTypeDeviceModel:
-				_, err = qtx.CreateDeviceModelAssetAttachment(ctx, gen.CreateDeviceModelAssetAttachmentParams{
+				err = qtx.CreateDeviceModelAssetAttachment(ctx, gen.CreateDeviceModelAssetAttachmentParams{
 					AssetID:       asset.ID,
 					DeviceModelID: &in.ResourceID,
 				})
 			case apitypes.ResourceTypeFloor:
-				_, err = qtx.CreateFloorAssetAttachment(ctx, gen.CreateFloorAssetAttachmentParams{
+				err = qtx.CreateFloorAssetAttachment(ctx, gen.CreateFloorAssetAttachmentParams{
 					AssetID: asset.ID,
 					FloorID: &in.ResourceID,
 				})
 			case apitypes.ResourceTypeRoom:
-				_, err = qtx.CreateRoomAssetAttachment(ctx, gen.CreateRoomAssetAttachmentParams{
+				err = qtx.CreateRoomAssetAttachment(ctx, gen.CreateRoomAssetAttachmentParams{
 					AssetID: asset.ID,
 					RoomID:  &in.ResourceID,
 				})
@@ -410,124 +410,59 @@ func RegisterAssets(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store *med
 		in *ListAssetsInput,
 	) (*ListAssetsOutput, error) {
 		body := []AssetAttachmentResponse{}
+		add := func(row gen.ListLocationAssetsRow) {
+			body = append(body, AssetAttachmentResponse{
+				ID:      row.ID,
+				Caption: row.Caption,
+				Asset: AssetResponse{
+					ID:               row.AssetID,
+					Title:            row.Title,
+					OriginalFilename: row.OriginalFilename,
+					ContentType:      row.ContentType,
+					Type:             apitypes.AssetType(row.Type),
+					ByteSize:         row.ByteSize,
+					Width:            row.Width,
+					Height:           row.Height,
+					CreatedAt:        row.CreatedAt,
+				},
+			})
+		}
 
+		var err error
 		switch in.ResourceType {
 		case apitypes.ResourceTypeLocation:
-			rows, err := q.ListLocationAssets(ctx, &in.ResourceID)
-			if err != nil {
-				return nil, huma.Error500InternalServerError("asset list failed")
-			}
-
+			rows, listErr := q.ListLocationAssets(ctx, &in.ResourceID)
 			for _, row := range rows {
-				body = append(body, AssetAttachmentResponse{
-					ID:      row.ID,
-					Caption: row.Caption,
-					Asset: AssetResponse{
-						ID:               row.AssetID,
-						Title:            row.Title,
-						OriginalFilename: row.OriginalFilename,
-						ContentType:      row.ContentType,
-						Type:             apitypes.AssetType(row.Type),
-						ByteSize:         row.ByteSize,
-						Width:            row.Width,
-						Height:           row.Height,
-						CreatedAt:        row.CreatedAt,
-					},
-				})
+				add(row)
 			}
+			err = listErr
 		case apitypes.ResourceTypeBuilding:
-			rows, err := q.ListBuildingAssets(ctx, &in.ResourceID)
-			if err != nil {
-				return nil, huma.Error500InternalServerError("asset list failed")
-			}
-
+			rows, listErr := q.ListBuildingAssets(ctx, &in.ResourceID)
 			for _, row := range rows {
-				body = append(body, AssetAttachmentResponse{
-					ID:      row.ID,
-					Caption: row.Caption,
-					Asset: AssetResponse{
-						ID:               row.AssetID,
-						Title:            row.Title,
-						OriginalFilename: row.OriginalFilename,
-						ContentType:      row.ContentType,
-						Type:             apitypes.AssetType(row.Type),
-						ByteSize:         row.ByteSize,
-						Width:            row.Width,
-						Height:           row.Height,
-						CreatedAt:        row.CreatedAt,
-					},
-				})
+				add(gen.ListLocationAssetsRow(row))
 			}
+			err = listErr
 		case apitypes.ResourceTypeDeviceModel:
-			rows, err := q.ListDeviceModelAssets(ctx, &in.ResourceID)
-			if err != nil {
-				return nil, huma.Error500InternalServerError("asset list failed")
-			}
-
+			rows, listErr := q.ListDeviceModelAssets(ctx, &in.ResourceID)
 			for _, row := range rows {
-				body = append(body, AssetAttachmentResponse{
-					ID:      row.ID,
-					Caption: row.Caption,
-					Asset: AssetResponse{
-						ID:               row.AssetID,
-						Title:            row.Title,
-						OriginalFilename: row.OriginalFilename,
-						ContentType:      row.ContentType,
-						Type:             apitypes.AssetType(row.Type),
-						ByteSize:         row.ByteSize,
-						Width:            row.Width,
-						Height:           row.Height,
-						CreatedAt:        row.CreatedAt,
-					},
-				})
+				add(gen.ListLocationAssetsRow(row))
 			}
+			err = listErr
 		case apitypes.ResourceTypeFloor:
-			rows, err := q.ListFloorAssets(ctx, &in.ResourceID)
-			if err != nil {
-				return nil, huma.Error500InternalServerError("asset list failed")
-			}
-
+			rows, listErr := q.ListFloorAssets(ctx, &in.ResourceID)
 			for _, row := range rows {
-				body = append(body, AssetAttachmentResponse{
-					ID:      row.ID,
-					Caption: row.Caption,
-					Asset: AssetResponse{
-						ID:               row.AssetID,
-						Title:            row.Title,
-						OriginalFilename: row.OriginalFilename,
-						ContentType:      row.ContentType,
-						Type:             apitypes.AssetType(row.Type),
-						ByteSize:         row.ByteSize,
-						Width:            row.Width,
-						Height:           row.Height,
-						CreatedAt:        row.CreatedAt,
-					},
-				})
+				add(gen.ListLocationAssetsRow(row))
 			}
+			err = listErr
 		case apitypes.ResourceTypeRoom:
-			rows, err := q.ListRoomAssets(ctx, &in.ResourceID)
-			if err != nil {
-				return nil, huma.Error500InternalServerError("asset list failed")
-			}
-
+			rows, listErr := q.ListRoomAssets(ctx, &in.ResourceID)
 			for _, row := range rows {
-				body = append(body, AssetAttachmentResponse{
-					ID:      row.ID,
-					Caption: row.Caption,
-					Asset: AssetResponse{
-						ID:               row.AssetID,
-						Title:            row.Title,
-						OriginalFilename: row.OriginalFilename,
-						ContentType:      row.ContentType,
-						Type:             apitypes.AssetType(row.Type),
-						ByteSize:         row.ByteSize,
-						Width:            row.Width,
-						Height:           row.Height,
-						CreatedAt:        row.CreatedAt,
-					},
-				})
+				add(gen.ListLocationAssetsRow(row))
 			}
-
+			err = listErr
+		}
+		if err != nil {
+			return nil, huma.Error500InternalServerError("asset list failed")
 		}
 
 		return &ListAssetsOutput{Body: body}, nil

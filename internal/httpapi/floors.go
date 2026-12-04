@@ -119,13 +119,8 @@ func RegisterFloors(api huma.API, q *gen.Queries) {
 		Tags:        []string{"floors"},
 		Metadata:    map[string]any{requirePermissionMetaKey: auth.ReadRecords},
 	}, func(ctx context.Context, in *ListFloorsInput) (*ListFloorsOutput, error) {
-		statuses := in.Status
-		if len(statuses) == 0 {
-			statuses = apitypes.ActiveLifecycleStatuses
-		}
-
 		rows, err := q.ListFloors(ctx, gen.ListFloorsParams{
-			Statuses:   apitypes.LifecycleStatusStrings(statuses),
+			Statuses:   apitypes.LifecycleStatusStrings(in.Status),
 			BuildingID: utils.UUIDFilter(in.BuildingID),
 		})
 		if err != nil {
@@ -257,9 +252,7 @@ func RegisterFloors(api huma.API, q *gen.Queries) {
 
 		affected, err := q.DeleteFloor(ctx, in.ID)
 		if err != nil {
-			var pgErr *pgconn.PgError
-			if !errors.As(err, &pgErr) ||
-				(pgErr.Code != "23001" && pgErr.Code != "23503") {
+			if !isStillReferenced(err) {
 				return nil, huma.Error500InternalServerError("floor deletion failed")
 			}
 

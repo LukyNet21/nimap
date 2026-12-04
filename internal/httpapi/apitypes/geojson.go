@@ -55,6 +55,21 @@ func PointGeoJSON(point *Point) (*string, error) {
 	return &encoded, nil
 }
 
+// DecodeGeoJSON reads an optional geometry from the generated queries, which
+// hand back an empty string for a missing one.
+func DecodeGeoJSON[T MultiPolygon | Point](raw string) (*T, error) {
+	if raw == "" {
+		return nil, nil
+	}
+
+	var geometry T
+	if err := json.Unmarshal([]byte(raw), &geometry); err != nil {
+		return nil, err
+	}
+
+	return &geometry, nil
+}
+
 // geometryError turns a geometry PostGIS refused into a readable 422, and
 // returns nil for anything else. A geometry only ever passed through a function
 // never meets a CHECK constraint, so ST_GeomFromGeoJSON is what rejects it: 22023

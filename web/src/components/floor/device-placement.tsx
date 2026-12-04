@@ -26,6 +26,11 @@ export type PlacedDevice = Pick<
   'id' | 'code' | 'name' | 'deviceType' | 'placement'
 >
 
+/** "2.14 · Server room", or the name alone for a room without a number. */
+export function roomLabel(room: { name: string; number?: string }) {
+  return room.number ? `${room.number} · ${room.name}` : room.name
+}
+
 /**
  * What placing devices on the floor is doing:
  * - `idle`: the floor as it is, with one device's card open perhaps, and
@@ -34,7 +39,7 @@ export type PlacedDevice = Pick<
  *   one or, without one, whichever the popover at that point then picks;
  * - `choosing`: the popover at a clicked point asks which device goes there.
  */
-export type PlacementMode =
+type PlacementMode =
   | { kind: 'idle'; selectedId?: string; focus?: boolean }
   | { kind: 'picking'; device?: PlacedDevice }
   | { kind: 'choosing'; point: LngLat }

@@ -12,18 +12,8 @@ import { Detail, DetailGrid, DetailList } from '#/components/detail-list'
 import { FloorPlanStatusBadge } from '#/components/floor-plan-versions'
 import { RelativeDate } from '#/components/formatted-date'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog, AlertDialogTrigger } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field, FieldDescription, FieldLabel } from '#/components/ui/field'
@@ -46,7 +36,7 @@ import type { PlanEditor } from '#/lib/plan-editor'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Crosshair, Ruler, Spline, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export const Route = createFileRoute(
@@ -111,7 +101,8 @@ function Placing({
   const navigate = useNavigate()
   const floorId = version.floorId
 
-  const size = { width: version.raster.width, height: version.raster.height }
+  const { width, height } = version.raster
+  const size = useMemo(() => ({ width, height }), [width, height])
   const saved = placementOf(version)
 
   const [placement, setPlacement] = useState<Placement>(saved)
@@ -141,71 +132,76 @@ function Placing({
     return () => setBasemap(before)
   }, [editable, setBasemap])
 
-  function handleMapClick(point: LngLat) {
-    // A point meant to be on the plan only counts where the plan is.
-    const pixel = unproject(placement, size, point)
-    const onPlan =
-      pixel[0] >= 0 &&
-      pixel[0] <= size.width &&
-      pixel[1] >= 0 &&
-      pixel[1] <= size.height
+  const handleMapClick = useCallback(
+    (point: LngLat) => {
+      // A point meant to be on the plan only counts where the plan is.
+      const pixel = unproject(placement, size, point)
+      const onPlan =
+        pixel[0] >= 0 &&
+        pixel[0] <= size.width &&
+        pixel[1] >= 0 &&
+        pixel[1] <= size.height
 
+      if (tool.kind === 'pairs') {
+        if (tool.plan.length === tool.map.length) {
+          if (onPlan) setTool({ ...tool, plan: [...tool.plan, pixel] })
+          return
+        }
+
+        const map = [...tool.map, point]
+        if (map.length < 2) {
+          setTool({ ...tool, map })
+          return
+        }
+
+        const next = fromTwoPairs(
+          size,
+          [tool.plan[0], tool.plan[1]],
+          [map[0], map[1]],
+        )
+        if (next) setPlacement(next)
+        setTool({ kind: 'idle' })
+        return
+      }
+
+      if (tool.kind === 'distance' && tool.plan.length < 2 && onPlan) {
+        setTool({ ...tool, plan: [...tool.plan, pixel] })
+      }
+    },
+    [placement, size, tool],
+  )
+
+  const marks = useMemo((): PlanEditor['marks'] => {
     if (tool.kind === 'pairs') {
-      if (tool.plan.length === tool.map.length) {
-        if (onPlan) setTool({ ...tool, plan: [...tool.plan, pixel] })
-        return
-      }
-
-      const map = [...tool.map, point]
-      if (map.length < 2) {
-        setTool({ ...tool, map })
-        return
-      }
-
-      const next = fromTwoPairs(
-        size,
-        [tool.plan[0], tool.plan[1]],
-        [map[0], map[1]],
-      )
-      if (next) setPlacement(next)
-      setTool({ kind: 'idle' })
-      return
+      return [
+        ...tool.plan.map((pixel, index) => ({
+          point: project(placement, size, pixel),
+          label: String(index + 1),
+          onPlan: true,
+        })),
+        ...tool.map.map((point, index) => ({
+          point,
+          label: String(index + 1),
+          onPlan: false,
+        })),
+      ]
     }
-
-    if (tool.kind === 'distance' && tool.plan.length < 2 && onPlan) {
-      setTool({ ...tool, plan: [...tool.plan, pixel] })
-    }
-  }
-
-  const marks: PlanEditor['marks'] = []
-  if (tool.kind === 'pairs') {
-    tool.plan.forEach((pixel, index) =>
-      marks.push({
-        point: project(placement, size, pixel),
-        label: String(index + 1),
-        onPlan: true,
-      }),
-    )
-    tool.map.forEach((point, index) =>
-      marks.push({ point, label: String(index + 1), onPlan: false }),
-    )
-  }
-  if (tool.kind === 'distance') {
-    tool.plan.forEach((pixel, index) =>
-      marks.push({
+    if (tool.kind === 'distance') {
+      return tool.plan.map((pixel, index) => ({
         point: project(placement, size, pixel),
         label: index === 0 ? 'A' : 'B',
         onPlan: true,
-      }),
-    )
-  }
+      }))
+    }
+    return []
+  }, [placement, size, tool])
 
   const picking =
     tool.kind === 'pairs' || (tool.kind === 'distance' && tool.plan.length < 2)
   const url = planImageUrl(version.raster.assetId, true)
 
-  useEffect(() => {
-    setEditor({
+  const editor = useMemo<PlanEditor>(
+    () => ({
       versionId: version.id,
       url,
       size,
@@ -215,8 +211,21 @@ function Placing({
       onChange: setPlacement,
       onMapClick: picking ? handleMapClick : undefined,
       marks,
-    })
-  })
+    }),
+    [
+      version.id,
+      url,
+      size,
+      placement,
+      opacity,
+      editable,
+      picking,
+      handleMapClick,
+      marks,
+    ],
+  )
+
+  useEffect(() => setEditor(editor), [setEditor, editor])
 
   useEffect(() => () => setEditor(undefined), [setEditor])
 
@@ -575,31 +584,16 @@ function Placing({
         </div>
       </Panel>
 
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Trash2 />
-          </AlertDialogMedia>
-          <AlertDialogTitle>{t('delete.title')}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('delete.description')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel variant="outline" disabled={remove.isPending}>
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={remove.isPending}
-            onClick={handleDelete}
-          >
-            {remove.isPending
-              ? t('common:actions.deleting')
-              : t('delete.label')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmDialog
+        icon={<Trash2 />}
+        title={t('delete.title')}
+        description={t('delete.description')}
+        confirm={
+          remove.isPending ? t('common:actions.deleting') : t('delete.label')
+        }
+        pending={remove.isPending}
+        onConfirm={handleDelete}
+      />
     </AlertDialog>
   )
 }

@@ -28,7 +28,6 @@ export default {
     placeholder: 'Přidat štítek…',
     empty: 'Zatím žádné štítky. Napište název a vytvořte ho.',
     create: 'Vytvořit štítek „{{name}}“',
-    remove: 'Odebrat {{name}}',
     couldNotCreate: 'Štítek se nepodařilo vytvořit',
   },
   filter: {
@@ -40,7 +39,6 @@ export default {
     loadFailed: 'Štítky se nepodařilo načíst',
     new: 'Nový štítek',
     search: 'Hledat štítky…',
-    empty: 'Zatím žádné štítky.',
     name: 'Název',
     color: 'Barva',
     usage: 'Použito',
@@ -55,7 +53,6 @@ export default {
       manufacturer_few: '{{count}} výrobci',
       manufacturer_other: '{{count}} výrobců',
     },
-    edit: 'Upravit štítek',
   },
   form: {
     newTitle: 'Nový štítek',

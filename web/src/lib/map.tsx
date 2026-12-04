@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -10,6 +11,9 @@ import type { ReactNode } from 'react'
 import type { MapRef } from 'react-map-gl/maplibre'
 import type { TerraDraw } from 'terra-draw'
 import type { MultiPolygon, Point } from '#/api/model'
+
+/** How close the map comes in on a single building. */
+export const BUILDING_ZOOM = 17
 
 /** Terra Draw's built-in do-nothing mode: drawing off, map interaction normal. */
 const STATIC_MODE = 'static'
@@ -366,4 +370,21 @@ export function useWorldMap() {
   }
 
   return context
+}
+
+/**
+ * Draw on the map, seeded with the shape as it stood when the page opened.
+ * Reading it once keeps a background refetch from wiping edits in progress;
+ * with no shape, drawing starts off. Returns that first shape.
+ */
+export function useSeedPolygon(shape: MultiPolygon | undefined) {
+  const { drawPolygon, cancelDrawing } = useWorldMap()
+  const initial = useRef(shape)
+
+  useEffect(() => {
+    if (initial.current) drawPolygon(initial.current)
+    return () => cancelDrawing()
+  }, [drawPolygon, cancelDrawing])
+
+  return initial.current
 }

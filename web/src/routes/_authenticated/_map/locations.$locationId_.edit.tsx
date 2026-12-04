@@ -5,14 +5,16 @@ import {
   useUpdateLocation,
 } from '#/api/locations/locations'
 import type { LocationResponse } from '#/api/model'
-import { LocationForm, locationToValues } from '#/components/location-form'
+import {
+  LocationForm,
+  locationToRequest,
+  locationToValues,
+} from '#/components/location-form'
 import type { LocationFormValues } from '#/components/location-form'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
 import { toast } from '#/components/ui/toast'
-import { addressToRequest } from '#/lib/address'
 import { can } from '#/lib/auth'
-import { multiPolygonBounds, useWorldMap } from '#/lib/map'
-import { optional } from '#/lib/utils'
+import { multiPolygonBounds, useSeedPolygon, useWorldMap } from '#/lib/map'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -65,20 +67,12 @@ function EditLocation() {
 
 function EditLocationForm({ location }: { location: LocationResponse }) {
   const { t } = useTranslation(['locations', 'common'])
-  const { fitBounds, drawPolygon, cancelDrawing, cancelPicking, seedPoint } =
-    useWorldMap()
+  const { fitBounds, cancelPicking, seedPoint } = useWorldMap()
   const updateLocation = useUpdateLocation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
-  // Seed the map with the boundary as it stood when the page opened. Reading it
-  // from a ref keeps a background refetch from wiping edits in progress. A
-  // location with no boundary starts with drawing off, same as a new one.
-  const initialArea = useRef(location.area)
-  useEffect(() => {
-    if (initialArea.current) drawPolygon(initialArea.current)
-    return () => cancelDrawing()
-  }, [drawPolygon, cancelDrawing])
+  const initialArea = useSeedPolygon(location.area)
 
   const initialPoint = useRef(
     location.representativePointManual
@@ -91,23 +85,15 @@ function EditLocationForm({ location }: { location: LocationResponse }) {
   }, [seedPoint, cancelPicking])
 
   useEffect(() => {
-    const bounds =
-      initialArea.current && multiPolygonBounds(initialArea.current)
+    const bounds = initialArea && multiPolygonBounds(initialArea)
     if (bounds) fitBounds(bounds)
-  }, [fitBounds])
+  }, [fitBounds, initialArea])
 
   async function handleSubmit(value: LocationFormValues) {
     try {
       const res = await updateLocation.mutateAsync({
         id: location.id,
-        data: {
-          parentId: value.parentId,
-          name: value.name,
-          address: addressToRequest(value.address),
-          area: value.area,
-          representativePoint: value.representativePoint,
-          notes: optional(value.notes),
-        },
+        data: locationToRequest(value),
       })
 
       if (res.status !== 200) {

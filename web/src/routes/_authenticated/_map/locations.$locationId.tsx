@@ -22,18 +22,8 @@ import { LifecycleStatusSelect } from '#/components/lifecycle-status-select'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
 import { RecordTab, RecordTabs, RecordTabsList } from '#/components/record-tabs'
 import { RelatedLink, RelatedList } from '#/components/related-list'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog, AlertDialogTrigger } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { TabsContent } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/toast'
@@ -41,9 +31,9 @@ import { formatAddress } from '#/lib/address'
 import { useCan } from '#/lib/auth'
 import {
   ALL_LIFECYCLE_STATUSES,
+  useLifecycleStatusChange,
   useLifecycleStatusLabels,
 } from '#/lib/lifecycle'
-import type { LifecycleStatus } from '#/lib/lifecycle'
 import {
   buildLocationTree,
   descendantsOf,
@@ -59,7 +49,6 @@ import * as zod from 'zod'
 
 /** The tabs this page has; anything else in the address falls back to the first. */
 const TABS = ['overview', 'inside', 'files'] as const
-type Tab = (typeof TABS)[number]
 
 export const Route = createFileRoute(
   '/_authenticated/_map/locations/$locationId',
@@ -78,6 +67,12 @@ function ViewLocation() {
   const { data, isPending } = useGetLocation(locationId)
   const { flyTo, fitBounds } = useWorldMap()
   const updateStatus = useUpdateLocationStatus()
+  const changeStatus = useLifecycleStatusChange({
+    namespace: 'locations',
+    mutation: updateStatus,
+    id: locationId,
+    queryKeys: [getGetLocationQueryKey(locationId), getListLocationsQueryKey()],
+  })
   const deleteLocation = useDeleteLocation()
   const queryClient = useQueryClient()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -157,46 +152,6 @@ function ViewLocation() {
     })
   }
 
-  // Reversible, so it applies straight away rather than behind a confirmation.
-  async function handleStatusChange(status: LifecycleStatus) {
-    try {
-      const res = await updateStatus.mutateAsync({
-        id: locationId,
-        data: { status },
-      })
-
-      if (res.status !== 200) {
-        toast.add({
-          type: 'error',
-          title: t('common:errors.couldNotChangeStatus'),
-          description: res.data.detail ?? t('detail.stayed', { name }),
-        })
-        return
-      }
-    } catch {
-      toast.add({
-        type: 'error',
-        title: t('common:errors.couldNotChangeStatus'),
-        description: t('common:errors.requestFailed'),
-      })
-      return
-    }
-
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: getGetLocationQueryKey(locationId),
-      }),
-      refreshLists(),
-    ])
-    toast.add({
-      type: 'success',
-      description: t('detail.statusChanged', {
-        name,
-        status: lifecycleStatusLabels[status].toLowerCase(),
-      }),
-    })
-  }
-
   async function handleDelete() {
     try {
       const res = await deleteLocation.mutateAsync({ id: locationId })
@@ -231,13 +186,9 @@ function ViewLocation() {
     <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
       <RecordTabs
         value={tab}
-        onValueChange={(value) =>
-          navigate({
-            search: {
-              tab: value === 'overview' ? undefined : (value as Tab),
-            },
-            replace: true,
-          })
+        defaultTab="overview"
+        onTabChange={(next) =>
+          navigate({ search: { tab: next }, replace: true })
         }
       >
         <Panel
@@ -287,7 +238,7 @@ function ViewLocation() {
           summary={
             <LifecycleStatusSelect
               value={location.status}
-              onValueChange={handleStatusChange}
+              onValueChange={(status) => changeStatus(status, name)}
               readOnly={!canWrite}
               disabled={updateStatus.isPending}
               aria-label={t('detail.status')}
@@ -424,36 +375,20 @@ function ViewLocation() {
         </Panel>
       </RecordTabs>
 
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Trash2 />
-          </AlertDialogMedia>
-          <AlertDialogTitle>{t('delete.title', { name })}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('delete.description', {
-              decommissioned: lifecycleStatusLabels.decommissioned,
-            })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel
-            variant="outline"
-            disabled={deleteLocation.isPending}
-          >
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteLocation.isPending}
-            onClick={handleDelete}
-          >
-            {deleteLocation.isPending
-              ? t('common:actions.deleting')
-              : t('delete.label')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmDialog
+        icon={<Trash2 />}
+        title={t('delete.title', { name })}
+        description={t('delete.description', {
+          decommissioned: lifecycleStatusLabels.decommissioned,
+        })}
+        confirm={
+          deleteLocation.isPending
+            ? t('common:actions.deleting')
+            : t('delete.label')
+        }
+        pending={deleteLocation.isPending}
+        onConfirm={handleDelete}
+      />
     </AlertDialog>
   )
 }

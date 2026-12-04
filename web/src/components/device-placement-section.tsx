@@ -3,17 +3,9 @@ import { useListDevicePlacements } from '#/api/devices/devices'
 import { useListFloors } from '#/api/floors/floors'
 import type { DeviceResponse } from '#/api/model'
 import { Detail, DetailEmpty, DetailList } from '#/components/detail-list'
-import { usePlaceDevice } from '#/components/floor/device-placement'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '#/components/ui/alert-dialog'
+import { roomLabel, usePlaceDevice } from '#/components/floor/device-placement'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -111,9 +103,7 @@ export function DevicePlacementSection({ device }: { device: DeviceResponse }) {
                   params={{ roomId: placement.room.id }}
                   className={linkClass}
                 >
-                  {placement.room.number
-                    ? `${placement.room.number} · ${placement.room.name}`
-                    : placement.room.name}
+                  {roomLabel(placement.room)}
                 </Link>
               ) : (
                 <DetailEmpty>{t('placement.noRoom')}</DetailEmpty>
@@ -139,30 +129,15 @@ export function DevicePlacementSection({ device }: { device: DeviceResponse }) {
       )}
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('placement.removeTitle', { name: formatDeviceName(device) })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('placement.removeDescription')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="outline" disabled={pending}>
-              {t('common:actions.cancel')}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={pending}
-              onClick={async () => {
-                if (await remove(device)) setConfirming(false)
-              }}
-            >
-              {t('placement.remove')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <ConfirmDialog
+          title={t('placement.removeTitle', { name: formatDeviceName(device) })}
+          description={t('placement.removeDescription')}
+          confirm={t('placement.remove')}
+          pending={pending}
+          onConfirm={async () => {
+            if (await remove(device)) setConfirming(false)
+          }}
+        />
       </AlertDialog>
     </>
   )
@@ -319,9 +294,7 @@ function PlacementHistory({ deviceId }: { deviceId: string }) {
                     params={{ roomId: stay.room.id }}
                     className="hover:underline"
                   >
-                    {stay.room.number
-                      ? `${stay.room.number} · ${stay.room.name}`
-                      : stay.room.name}
+                    {roomLabel(stay.room)}
                   </Link>
                 </>
               )}

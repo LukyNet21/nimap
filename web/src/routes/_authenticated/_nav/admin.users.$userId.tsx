@@ -18,18 +18,8 @@ import { DetailColumn, DetailGrid, DetailMeta } from '#/components/detail-list'
 import { FormSection } from '#/components/form-section'
 import { IdentityList } from '#/components/identity-list'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog, AlertDialogTrigger } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import {
   Select,
@@ -175,33 +165,18 @@ function ManageUserDetail({ user }: { user: User }) {
         </DetailGrid>
       </Panel>
 
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Trash2 />
-          </AlertDialogMedia>
-          <AlertDialogTitle>
-            {t('delete.title', { username: user.username })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('delete.description', { viewer: roleLabels.viewer })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel variant="outline" disabled={deleteUser.isPending}>
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteUser.isPending}
-            onClick={handleDelete}
-          >
-            {deleteUser.isPending
-              ? t('common:actions.deleting')
-              : t('delete.submit')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmDialog
+        icon={<Trash2 />}
+        title={t('delete.title', { username: user.username })}
+        description={t('delete.description', { viewer: roleLabels.viewer })}
+        confirm={
+          deleteUser.isPending
+            ? t('common:actions.deleting')
+            : t('delete.submit')
+        }
+        pending={deleteUser.isPending}
+        onConfirm={handleDelete}
+      />
     </AlertDialog>
   )
 }
@@ -264,33 +239,16 @@ function UnlinkIdentityButton({
         <Unlink />
         {t('unlink.label')}
       </AlertDialogTrigger>
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Unlink />
-          </AlertDialogMedia>
-          <AlertDialogTitle>
-            {t('unlink.title', { username: user.username })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {lastWayIn
-              ? t('unlink.descriptionLastWayIn')
-              : t('unlink.description')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel variant="outline" disabled={unlink.isPending}>
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={unlink.isPending}
-            onClick={handleUnlink}
-          >
-            {unlink.isPending ? t('unlink.submitting') : t('unlink.submit')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmDialog
+        icon={<Unlink />}
+        title={t('unlink.title', { username: user.username })}
+        description={
+          lastWayIn ? t('unlink.descriptionLastWayIn') : t('unlink.description')
+        }
+        confirm={unlink.isPending ? t('unlink.submitting') : t('unlink.submit')}
+        pending={unlink.isPending}
+        onConfirm={handleUnlink}
+      />
     </AlertDialog>
   )
 }

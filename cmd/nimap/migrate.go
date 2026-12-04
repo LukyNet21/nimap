@@ -90,18 +90,12 @@ func newMigrateDownCommand() *cobra.Command {
 					fatal("could not read the current schema version", err)
 				}
 
-				fmt.Fprintf(os.Stderr,
+				if !confirmProduction(fmt.Sprintf(
 					"About to roll back migration %d on a PRODUCTION database.\n"+
 						"This destroys the data that migration's Down section drops,\n"+
-						"and it cannot be undone.\n"+
-						"Type 'yes' to continue: ", version)
-
-				line, err := bufio.NewReader(os.Stdin).ReadString('\n')
-				if err != nil && line == "" {
-					fatal("could not read the confirmation", err)
-				}
-				if strings.TrimSpace(line) != "yes" {
-					fmt.Fprintln(os.Stderr, "aborted, nothing was rolled back")
+						"and it cannot be undone.\n", version),
+					"aborted, nothing was rolled back",
+				) {
 					os.Exit(1)
 				}
 			}
@@ -116,4 +110,26 @@ func newMigrateDownCommand() *cobra.Command {
 		"skip the production confirmation prompt")
 
 	return cmd
+}
+
+// confirmProduction shows warning and asks for 'yes' on the terminal before a
+// destructive command touches production.
+func confirmProduction(warning string, aborted string) bool {
+	if !term.IsTerminal(int(os.Stdin.Fd())) {
+		fmt.Fprintln(os.Stderr, "stdin is not a terminal, pass --yes to confirm non-interactively")
+		return false
+	}
+
+	fmt.Fprint(os.Stderr, warning+"Type 'yes' to continue: ")
+
+	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	if err != nil && line == "" {
+		fatal("could not read the confirmation", err)
+	}
+	if strings.TrimSpace(line) != "yes" {
+		fmt.Fprintln(os.Stderr, aborted)
+		return false
+	}
+
+	return true
 }

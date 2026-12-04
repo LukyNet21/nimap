@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -142,24 +141,7 @@ func RegisterLocations(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		body, err := locationResponse(
-			location.ID,
-			location.ParentID,
-			location.Name,
-			apitypes.Address{
-				Street:  location.AddressStreet,
-				City:    location.AddressCity,
-				Zip:     location.AddressZip,
-				Country: location.AddressCountry,
-			},
-			location.Area,
-			location.RepresentativePoint,
-			location.RepresentativePointManual,
-			location.Notes,
-			apitypes.LifecycleStatus(location.Status),
-			location.CreatedAt,
-			location.UpdatedAt,
-		)
+		body, err := locationResponse(location)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"location get failed",
@@ -180,12 +162,7 @@ func RegisterLocations(api huma.API, q *gen.Queries) {
 		ctx context.Context,
 		in *ListLocationsInput,
 	) (*ListLocationsOutput, error) {
-		statuses := in.Status
-		if len(statuses) == 0 {
-			statuses = apitypes.ActiveLifecycleStatuses
-		}
-
-		locations, err := q.ListLocations(ctx, apitypes.LifecycleStatusStrings(statuses))
+		locations, err := q.ListLocations(ctx, apitypes.LifecycleStatusStrings(in.Status))
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"location list failed",
@@ -195,24 +172,7 @@ func RegisterLocations(api huma.API, q *gen.Queries) {
 		result := make([]LocationResponse, 0, len(locations))
 
 		for _, location := range locations {
-			body, err := locationResponse(
-				location.ID,
-				location.ParentID,
-				location.Name,
-				apitypes.Address{
-					Street:  location.AddressStreet,
-					City:    location.AddressCity,
-					Zip:     location.AddressZip,
-					Country: location.AddressCountry,
-				},
-				location.Area,
-				location.RepresentativePoint,
-				location.RepresentativePointManual,
-				location.Notes,
-				apitypes.LifecycleStatus(location.Status),
-				location.CreatedAt,
-				location.UpdatedAt,
-			)
+			body, err := locationResponse(gen.GetLocationRow(location))
 			if err != nil {
 				return nil, huma.Error500InternalServerError(
 					"location list failed",
@@ -280,24 +240,7 @@ func RegisterLocations(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		body, err := locationResponse(
-			location.ID,
-			location.ParentID,
-			location.Name,
-			apitypes.Address{
-				Street:  location.AddressStreet,
-				City:    location.AddressCity,
-				Zip:     location.AddressZip,
-				Country: location.AddressCountry,
-			},
-			location.Area,
-			location.RepresentativePoint,
-			location.RepresentativePointManual,
-			location.Notes,
-			apitypes.LifecycleStatus(location.Status),
-			location.CreatedAt,
-			location.UpdatedAt,
-		)
+		body, err := locationResponse(gen.GetLocationRow(location))
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"location creation failed",
@@ -363,24 +306,7 @@ func RegisterLocations(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		body, err := locationResponse(
-			location.ID,
-			location.ParentID,
-			location.Name,
-			apitypes.Address{
-				Street:  location.AddressStreet,
-				City:    location.AddressCity,
-				Zip:     location.AddressZip,
-				Country: location.AddressCountry,
-			},
-			location.Area,
-			location.RepresentativePoint,
-			location.RepresentativePointManual,
-			location.Notes,
-			apitypes.LifecycleStatus(location.Status),
-			location.CreatedAt,
-			location.UpdatedAt,
-		)
+		body, err := locationResponse(gen.GetLocationRow(location))
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"location update failed",
@@ -418,24 +344,7 @@ func RegisterLocations(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		body, err := locationResponse(
-			location.ID,
-			location.ParentID,
-			location.Name,
-			apitypes.Address{
-				Street:  location.AddressStreet,
-				City:    location.AddressCity,
-				Zip:     location.AddressZip,
-				Country: location.AddressCountry,
-			},
-			location.Area,
-			location.RepresentativePoint,
-			location.RepresentativePointManual,
-			location.Notes,
-			apitypes.LifecycleStatus(location.Status),
-			location.CreatedAt,
-			location.UpdatedAt,
-		)
+		body, err := locationResponse(gen.GetLocationRow(location))
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"location status update failed",
@@ -459,9 +368,7 @@ func RegisterLocations(api huma.API, q *gen.Queries) {
 	) (*struct{}, error) {
 		affected, err := q.DeleteLocation(ctx, in.ID)
 		if err != nil {
-			var pgErr *pgconn.PgError
-			if !errors.As(err, &pgErr) ||
-				(pgErr.Code != "23001" && pgErr.Code != "23503") {
+			if !isStillReferenced(err) {
 				return nil, huma.Error500InternalServerError(
 					"location deletion failed",
 				)
@@ -575,48 +482,33 @@ func locationCheckError(err error) error {
 	}
 }
 
-func locationResponse(
-	id uuid.UUID,
-	parentID *uuid.UUID,
-	name string,
-	address apitypes.Address,
-	areaGeoJSON string,
-	representativePoint string,
-	representativePointManual bool,
-	notes *string,
-	status apitypes.LifecycleStatus,
-	createdAt time.Time,
-	updatedAt time.Time,
-) (LocationResponse, error) {
-	// The queries hand back an empty string for a location with no area, and
-	// with no area there is no point to derive from it either.
-	var area *apitypes.MultiPolygon
-	if areaGeoJSON != "" {
-		area = &apitypes.MultiPolygon{}
-		if err := json.Unmarshal([]byte(areaGeoJSON), area); err != nil {
-			return LocationResponse{}, err
-		}
+func locationResponse(location gen.GetLocationRow) (LocationResponse, error) {
+	area, err := apitypes.DecodeGeoJSON[apitypes.MultiPolygon](location.Area)
+	if err != nil {
+		return LocationResponse{}, err
 	}
 
-	var rp *apitypes.Point
-	if representativePoint != "" {
-		rp = &apitypes.Point{}
-		if err := json.Unmarshal([]byte(representativePoint), rp); err != nil {
-			return LocationResponse{}, err
-		}
+	rp, err := apitypes.DecodeGeoJSON[apitypes.Point](location.RepresentativePoint)
+	if err != nil {
+		return LocationResponse{}, err
 	}
 
 	return LocationResponse{
-		ID:                        id,
-		ParentID:                  parentID,
-		Name:                      name,
-		Address:                   address.OrNil(),
+		ID:       location.ID,
+		ParentID: location.ParentID,
+		Name:     location.Name,
+		Address: apitypes.Address{
+			Street:  location.AddressStreet,
+			City:    location.AddressCity,
+			Zip:     location.AddressZip,
+			Country: location.AddressCountry,
+		}.OrNil(),
 		Area:                      area,
 		RepresentativePoint:       rp,
-		RepresentativePointManual: representativePointManual,
-		Notes:                     notes,
-		Status:                    status,
-		CreatedAt:                 createdAt,
-		UpdatedAt:                 updatedAt,
+		RepresentativePointManual: location.RepresentativePointManual,
+		Notes:                     location.Notes,
+		Status:                    apitypes.LifecycleStatus(location.Status),
+		CreatedAt:                 location.CreatedAt,
+		UpdatedAt:                 location.UpdatedAt,
 	}, nil
 }

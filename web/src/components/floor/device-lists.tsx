@@ -31,7 +31,11 @@ import { ChevronRight, Crosshair, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useDevicePlacement, usePlaceDevice } from './device-placement'
+import {
+  roomLabel,
+  useDevicePlacement,
+  usePlaceDevice,
+} from './device-placement'
 
 function DeviceRow({
   device,
@@ -59,6 +63,30 @@ function DeviceRow({
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
       </button>
     </li>
+  )
+}
+
+/** A device not placed anywhere yet, found by its code, name or serial number. */
+export function UnplacedDeviceItem({
+  device,
+  disabled,
+  onSelect,
+}: {
+  device: DeviceResponse
+  disabled: boolean
+  onSelect: () => void
+}) {
+  return (
+    <CommandItem
+      value={device.id}
+      keywords={[device.code, device.name, device.serialNumber ?? '']}
+      disabled={disabled}
+      onSelect={onSelect}
+    >
+      <DeviceTypeIcon type={device.deviceType} />
+      <span className="font-mono">{device.code}</span>
+      <span className="truncate text-muted-foreground">{device.name}</span>
+    </CommandItem>
   )
 }
 
@@ -126,8 +154,7 @@ export function FloorDeviceList({ floorId }: { floorId: string }) {
               device={device}
               meta={
                 <>
-                  {room &&
-                    (room.number ? `${room.number} · ${room.name}` : room.name)}
+                  {room && roomLabel(room)}
                   {!located && (
                     <span className={cn(room && 'ml-1.5')}>
                       {t('placement.noPosition')}
@@ -190,7 +217,7 @@ export function RoomDeviceList({ room }: { room: RoomResponse }) {
     { query: { enabled: adding } },
   )
   const unplaced = unplacedData?.status === 200 ? unplacedData.data : []
-  const roomName = room.number ? `${room.number} · ${room.name}` : room.name
+  const roomName = roomLabel(room)
 
   async function add(device: DeviceResponse) {
     const placed = await place(device, {
@@ -262,23 +289,12 @@ export function RoomDeviceList({ room }: { room: RoomResponse }) {
             <CommandList className="max-h-72">
               <CommandEmpty>{t('placement.noneUnplaced')}</CommandEmpty>
               {unplaced.map((device) => (
-                <CommandItem
+                <UnplacedDeviceItem
                   key={device.id}
-                  value={device.id}
-                  keywords={[
-                    device.code,
-                    device.name,
-                    device.serialNumber ?? '',
-                  ]}
+                  device={device}
                   disabled={pending}
                   onSelect={() => add(device)}
-                >
-                  <DeviceTypeIcon type={device.deviceType} />
-                  <span className="font-mono">{device.code}</span>
-                  <span className="truncate text-muted-foreground">
-                    {device.name}
-                  </span>
-                </CommandItem>
+                />
               ))}
             </CommandList>
           </Command>

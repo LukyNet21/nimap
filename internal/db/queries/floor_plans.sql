@@ -49,11 +49,31 @@ JOIN assets r ON r.id = v.raster_asset_id
 WHERE v.floor_id = sqlc.arg(floor_id)
 ORDER BY v.created_at DESC;
 
--- name: GetActiveFloorPlanVersionID :one
-SELECT id
-FROM floor_plan_versions
-WHERE floor_id = sqlc.arg(floor_id)
-  AND status = 'active';
+-- name: GetActiveFloorPlanVersion :one
+SELECT
+  v.id,
+  v.floor_id,
+  v.source_asset_id,
+  v.source_page,
+  v.raster_asset_id,
+  ST_X(v.anchor)::float8 AS anchor_lon,
+  ST_Y(v.anchor)::float8 AS anchor_lat,
+  v.rotation,
+  v.pixel_size,
+  v.description,
+  v.status,
+  v.created_at,
+  v.updated_at,
+  v.activated_at,
+  s.original_filename AS source_filename,
+  s.content_type AS source_content_type,
+  r.width AS raster_width,
+  r.height AS raster_height
+FROM floor_plan_versions v
+JOIN assets s ON s.id = v.source_asset_id
+JOIN assets r ON r.id = v.raster_asset_id
+WHERE v.floor_id = sqlc.arg(floor_id)
+  AND v.status = 'active';
 
 -- name: CreateFloorPlanVersion :one
 INSERT INTO floor_plan_versions (

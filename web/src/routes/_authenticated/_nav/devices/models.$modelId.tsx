@@ -18,34 +18,24 @@ import {
 } from '#/components/detail-list'
 import { DeviceTypeIcon } from '#/components/device-type-icon'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog, AlertDialogTrigger } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { LifecycleStatusSelect } from '#/components/lifecycle-status-select'
 import { toast } from '#/components/ui/toast'
 import { useCan } from '#/lib/auth'
 import {
   formatDimensions,
-  formatModelName,
+  formatModelFullName,
   useMountingLabels,
   usePoeStandardLabels,
 } from '#/lib/device-models'
 import { FormattedDay } from '#/components/formatted-date'
 import {
   ALL_LIFECYCLE_STATUSES,
+  useLifecycleStatusChange,
   useLifecycleStatusLabels,
 } from '#/lib/lifecycle'
-import type { LifecycleStatus } from '#/lib/lifecycle'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Copy, Pencil, Trash2 } from 'lucide-react'
@@ -60,7 +50,6 @@ import { TabsContent } from '#/components/ui/tabs'
 
 /** The tabs this page has; anything else in the address falls back to the first. */
 const TABS = ['overview', 'devices', 'files'] as const
-type Tab = (typeof TABS)[number]
 
 export const Route = createFileRoute(
   '/_authenticated/_nav/devices/models/$modelId',
@@ -80,6 +69,15 @@ function ViewDeviceModel() {
   const canWrite = useCan('records:write')
   const { data, isPending } = useGetDeviceModel(modelId)
   const updateStatus = useUpdateDeviceModelStatus()
+  const changeStatus = useLifecycleStatusChange({
+    namespace: 'deviceModels',
+    mutation: updateStatus,
+    id: modelId,
+    queryKeys: [
+      getGetDeviceModelQueryKey(modelId),
+      getListDeviceModelsQueryKey(),
+    ],
+  })
   const deleteDeviceModel = useDeleteDeviceModel()
   const queryClient = useQueryClient()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -118,49 +116,7 @@ function ViewDeviceModel() {
   }
 
   // Captured before the request: after a successful delete the query is gone.
-  const fullName = `${model.manufacturer.name} ${formatModelName(model)}`
-
-  async function handleStatusChange(status: LifecycleStatus) {
-    try {
-      const res = await updateStatus.mutateAsync({
-        id: modelId,
-        data: { status },
-      })
-
-      if (res.status !== 200) {
-        toast.add({
-          type: 'error',
-          title: t('common:errors.couldNotChangeStatus'),
-          description:
-            res.data.detail ?? t('detail.stayed', { name: fullName }),
-        })
-        return
-      }
-    } catch {
-      toast.add({
-        type: 'error',
-        title: t('common:errors.couldNotChangeStatus'),
-        description: t('common:errors.requestFailed'),
-      })
-      return
-    }
-
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: getGetDeviceModelQueryKey(modelId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: getListDeviceModelsQueryKey(),
-      }),
-    ])
-    toast.add({
-      type: 'success',
-      description: t('detail.statusChanged', {
-        name: fullName,
-        status: lifecycleStatusLabels[status].toLowerCase(),
-      }),
-    })
-  }
+  const fullName = formatModelFullName(model)
 
   async function handleDelete() {
     try {
@@ -203,11 +159,9 @@ function ViewDeviceModel() {
     <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
       <RecordTabs
         value={tab}
-        onValueChange={(value) =>
-          navigate({
-            search: { tab: value === 'overview' ? undefined : (value as Tab) },
-            replace: true,
-          })
+        defaultTab="overview"
+        onTabChange={(next) =>
+          navigate({ search: { tab: next }, replace: true })
         }
       >
         <Panel
@@ -257,7 +211,7 @@ function ViewDeviceModel() {
             <>
               <LifecycleStatusSelect
                 value={model.status}
-                onValueChange={handleStatusChange}
+                onValueChange={(status) => changeStatus(status, fullName)}
                 readOnly={!canWrite}
                 disabled={updateStatus.isPending}
                 aria-label={t('detail.status')}
@@ -469,38 +423,20 @@ function ViewDeviceModel() {
         </Panel>
       </RecordTabs>
 
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Trash2 />
-          </AlertDialogMedia>
-          <AlertDialogTitle>
-            {t('delete.title', { name: fullName })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('delete.description', {
-              decommissioned: lifecycleStatusLabels.decommissioned,
-            })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel
-            variant="outline"
-            disabled={deleteDeviceModel.isPending}
-          >
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteDeviceModel.isPending}
-            onClick={handleDelete}
-          >
-            {deleteDeviceModel.isPending
-              ? t('common:actions.deleting')
-              : t('delete.label')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmDialog
+        icon={<Trash2 />}
+        title={t('delete.title', { name: fullName })}
+        description={t('delete.description', {
+          decommissioned: lifecycleStatusLabels.decommissioned,
+        })}
+        confirm={
+          deleteDeviceModel.isPending
+            ? t('common:actions.deleting')
+            : t('delete.label')
+        }
+        pending={deleteDeviceModel.isPending}
+        onConfirm={handleDelete}
+      />
     </AlertDialog>
   )
 }

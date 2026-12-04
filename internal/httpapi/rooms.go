@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -141,13 +140,8 @@ func RegisterRooms(api huma.API, q *gen.Queries) {
 		Tags:        []string{"rooms"},
 		Metadata:    map[string]any{requirePermissionMetaKey: auth.ReadRecords},
 	}, func(ctx context.Context, in *ListRoomsInput) (*ListRoomsOutput, error) {
-		statuses := in.Status
-		if len(statuses) == 0 {
-			statuses = apitypes.ActiveLifecycleStatuses
-		}
-
 		rows, err := q.ListRooms(ctx, gen.ListRoomsParams{
-			Statuses:   apitypes.LifecycleStatusStrings(statuses),
+			Statuses:   apitypes.LifecycleStatusStrings(in.Status),
 			FloorID:    utils.UUIDFilter(in.FloorID),
 			BuildingID: utils.UUIDFilter(in.BuildingID),
 			RoomTypeID: utils.UUIDFilter(in.RoomTypeID),
@@ -363,12 +357,9 @@ func getRoomResponse(ctx context.Context, q *gen.Queries, id uuid.UUID) (RoomRes
 }
 
 func roomResponse(row gen.GetRoomRow) (RoomResponse, error) {
-	var outline *apitypes.MultiPolygon
-	if row.Outline != "" {
-		outline = &apitypes.MultiPolygon{}
-		if err := json.Unmarshal([]byte(row.Outline), outline); err != nil {
-			return RoomResponse{}, err
-		}
+	outline, err := apitypes.DecodeGeoJSON[apitypes.MultiPolygon](row.Outline)
+	if err != nil {
+		return RoomResponse{}, err
 	}
 
 	var roomType *RoomTypeRef

@@ -1,18 +1,15 @@
 package main
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2/humacli"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/spf13/cobra"
-	"golang.org/x/term"
 
 	"github.com/nimap-dev/nimap/internal/config"
 	"github.com/nimap-dev/nimap/internal/db"
@@ -202,25 +199,11 @@ func confirmDeletion(cfg *config.Config, orphans int, stored int, assumeYes bool
 		return true
 	}
 
-	if !term.IsTerminal(int(os.Stdin.Fd())) {
-		fmt.Fprintln(os.Stderr, "stdin is not a terminal, pass --yes to confirm non-interactively")
-		return false
-	}
-
-	fmt.Fprintf(os.Stderr,
-		"\nAbout to delete %s from a PRODUCTION media directory.\n"+
-			"Type 'yes' to continue: ", text.Plural(orphans, "file", "files"))
-
-	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	if err != nil && line == "" {
-		fatal("could not read the confirmation", err)
-	}
-	if strings.TrimSpace(line) != "yes" {
-		fmt.Fprintln(os.Stderr, "aborted, nothing was deleted")
-		return false
-	}
-
-	return true
+	return confirmProduction(
+		fmt.Sprintf("\nAbout to delete %s from a PRODUCTION media directory.\n",
+			text.Plural(orphans, "file", "files")),
+		"aborted, nothing was deleted",
+	)
 }
 
 func humanAge(age time.Duration) string {
@@ -464,23 +447,9 @@ func confirmPrune(cfg *config.Config, count int, assumeYes bool) bool {
 		return true
 	}
 
-	if !term.IsTerminal(int(os.Stdin.Fd())) {
-		fmt.Fprintln(os.Stderr, "stdin is not a terminal, pass --yes to confirm non-interactively")
-		return false
-	}
-
-	fmt.Fprintf(os.Stderr,
-		"\nAbout to delete %s from a PRODUCTION database, with their files.\n"+
-			"Type 'yes' to continue: ", text.Plural(count, "asset", "assets"))
-
-	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	if err != nil && line == "" {
-		fatal("could not read the confirmation", err)
-	}
-	if strings.TrimSpace(line) != "yes" {
-		fmt.Fprintln(os.Stderr, "aborted, nothing was deleted")
-		return false
-	}
-
-	return true
+	return confirmProduction(
+		fmt.Sprintf("\nAbout to delete %s from a PRODUCTION database, with their files.\n",
+			text.Plural(count, "asset", "assets")),
+		"aborted, nothing was deleted",
+	)
 }

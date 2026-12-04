@@ -15,6 +15,7 @@ import { TextareaField } from '#/components/form/textarea-field'
 import { FormSection } from '#/components/form-section'
 import { RoomTypeIcon, useRoomTypeLabel } from '#/components/room-type-icon'
 import { useWorldMap } from '#/lib/map'
+import { optional } from '#/lib/utils'
 import { useForm } from '@tanstack/react-form'
 import { useEffect } from 'react'
 import type { ReactElement } from 'react'
@@ -67,7 +68,7 @@ export function roomFieldsToRequest(value: RoomFormValues) {
   return {
     name: value.name,
     number: text(value.number),
-    roomTypeId: value.roomTypeId === '' ? undefined : value.roomTypeId,
+    roomTypeId: optional(value.roomTypeId),
     department: text(value.department),
     description: text(value.description),
     notes: text(value.notes),

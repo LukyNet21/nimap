@@ -13,20 +13,26 @@ import { applyDateTimePreferences } from '#/lib/format-date'
 
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ context, location }) => {
+    const preferencesOptions = getGetAccountPreferencesQueryOptions()
+    const preferencesRequest =
+      context.queryClient.ensureQueryData(preferencesOptions)
+    preferencesRequest.catch(() => undefined)
+
     const response = await context.queryClient.ensureQueryData(
       currentUserQueryOptions,
     )
 
     if (response.status !== 200) {
+      context.queryClient.removeQueries({
+        queryKey: preferencesOptions.queryKey,
+      })
       throw redirect({
         to: '/auth/login',
         search: { redirect: location.href },
       })
     }
 
-    const preferences = await context.queryClient.ensureQueryData(
-      getGetAccountPreferencesQueryOptions(),
-    )
+    const preferences = await preferencesRequest
     if (preferences.status === 200) {
       applyTheme(preferences.data.theme)
       applyLanguage(preferences.data.language)

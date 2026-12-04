@@ -17,6 +17,7 @@ import (
 	"github.com/nimap-dev/nimap/internal/db/gen"
 	"github.com/nimap-dev/nimap/internal/httpapi/apitypes"
 	"github.com/nimap-dev/nimap/internal/text"
+	"github.com/nimap-dev/nimap/internal/utils"
 )
 
 type CreateBuildingRequest struct {
@@ -119,23 +120,7 @@ func RegisterBuildings(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		body, err := buildingResponse(
-			building.ID,
-			building.Name,
-			building.LocationID,
-			apitypes.Address{
-				Street:  building.AddressStreet,
-				City:    building.AddressCity,
-				Zip:     building.AddressZip,
-				Country: building.AddressCountry,
-			},
-			building.Footprint,
-			building.RepresentativePoint,
-			building.Notes,
-			apitypes.LifecycleStatus(building.Status),
-			building.CreatedAt,
-			building.UpdatedAt,
-		)
+		body, err := buildingResponse(building)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"building get failed",
@@ -156,19 +141,9 @@ func RegisterBuildings(api huma.API, q *gen.Queries) {
 		ctx context.Context,
 		in *ListBuildingsInput,
 	) (*ListBuildingsOutput, error) {
-		statuses := in.Status
-		if len(statuses) == 0 {
-			statuses = apitypes.ActiveLifecycleStatuses
-		}
-
-		var locationID *uuid.UUID
-		if in.LocationID != uuid.Nil {
-			locationID = &in.LocationID
-		}
-
 		buildings, err := q.ListBuildings(ctx, gen.ListBuildingsParams{
-			Statuses:   apitypes.LifecycleStatusStrings(statuses),
-			LocationID: locationID,
+			Statuses:   apitypes.LifecycleStatusStrings(in.Status),
+			LocationID: utils.UUIDFilter(in.LocationID),
 		})
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
@@ -179,23 +154,7 @@ func RegisterBuildings(api huma.API, q *gen.Queries) {
 		result := make([]BuildingResponse, 0, len(buildings))
 
 		for _, building := range buildings {
-			body, err := buildingResponse(
-				building.ID,
-				building.Name,
-				building.LocationID,
-				apitypes.Address{
-					Street:  building.AddressStreet,
-					City:    building.AddressCity,
-					Zip:     building.AddressZip,
-					Country: building.AddressCountry,
-				},
-				building.Footprint,
-				building.RepresentativePoint,
-				building.Notes,
-				apitypes.LifecycleStatus(building.Status),
-				building.CreatedAt,
-				building.UpdatedAt,
-			)
+			body, err := buildingResponse(gen.GetBuildingRow(building))
 			if err != nil {
 				return nil, huma.Error500InternalServerError(
 					"building list failed",
@@ -255,23 +214,7 @@ func RegisterBuildings(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		body, err := buildingResponse(
-			building.ID,
-			building.Name,
-			building.LocationID,
-			apitypes.Address{
-				Street:  building.AddressStreet,
-				City:    building.AddressCity,
-				Zip:     building.AddressZip,
-				Country: building.AddressCountry,
-			},
-			building.Footprint,
-			building.RepresentativePoint,
-			building.Notes,
-			apitypes.LifecycleStatus(building.Status),
-			building.CreatedAt,
-			building.UpdatedAt,
-		)
+		body, err := buildingResponse(gen.GetBuildingRow(building))
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"building creation failed",
@@ -329,23 +272,7 @@ func RegisterBuildings(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		body, err := buildingResponse(
-			building.ID,
-			building.Name,
-			building.LocationID,
-			apitypes.Address{
-				Street:  building.AddressStreet,
-				City:    building.AddressCity,
-				Zip:     building.AddressZip,
-				Country: building.AddressCountry,
-			},
-			building.Footprint,
-			building.RepresentativePoint,
-			building.Notes,
-			apitypes.LifecycleStatus(building.Status),
-			building.CreatedAt,
-			building.UpdatedAt,
-		)
+		body, err := buildingResponse(gen.GetBuildingRow(building))
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"building update failed",
@@ -383,23 +310,7 @@ func RegisterBuildings(api huma.API, q *gen.Queries) {
 			)
 		}
 
-		body, err := buildingResponse(
-			building.ID,
-			building.Name,
-			building.LocationID,
-			apitypes.Address{
-				Street:  building.AddressStreet,
-				City:    building.AddressCity,
-				Zip:     building.AddressZip,
-				Country: building.AddressCountry,
-			},
-			building.Footprint,
-			building.RepresentativePoint,
-			building.Notes,
-			apitypes.LifecycleStatus(building.Status),
-			building.CreatedAt,
-			building.UpdatedAt,
-		)
+		body, err := buildingResponse(gen.GetBuildingRow(building))
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"building status update failed",
@@ -423,9 +334,7 @@ func RegisterBuildings(api huma.API, q *gen.Queries) {
 	) (*struct{}, error) {
 		affected, err := q.DeleteBuilding(ctx, in.ID)
 		if err != nil {
-			var pgErr *pgconn.PgError
-			if !errors.As(err, &pgErr) ||
-				(pgErr.Code != "23001" && pgErr.Code != "23503") {
+			if !isStillReferenced(err) {
 				return nil, huma.Error500InternalServerError(
 					"building deletion failed",
 				)
@@ -481,38 +390,32 @@ func buildingCheckError(err error) error {
 	}
 }
 
-func buildingResponse(
-	id uuid.UUID,
-	name string,
-	locationID *uuid.UUID,
-	address apitypes.Address,
-	footprint string,
-	representativePoint string,
-	notes *string,
-	status apitypes.LifecycleStatus,
-	createdAt time.Time,
-	updatedAt time.Time,
-) (BuildingResponse, error) {
+func buildingResponse(building gen.GetBuildingRow) (BuildingResponse, error) {
 	var fp apitypes.MultiPolygon
-	if err := json.Unmarshal([]byte(footprint), &fp); err != nil {
+	if err := json.Unmarshal([]byte(building.Footprint), &fp); err != nil {
 		return BuildingResponse{}, err
 	}
 
 	var rp apitypes.Point
-	if err := json.Unmarshal([]byte(representativePoint), &rp); err != nil {
+	if err := json.Unmarshal([]byte(building.RepresentativePoint), &rp); err != nil {
 		return BuildingResponse{}, err
 	}
 
 	return BuildingResponse{
-		ID:                  id,
-		Name:                name,
-		LocationID:          locationID,
-		Address:             address.OrNil(),
+		ID:         building.ID,
+		Name:       building.Name,
+		LocationID: building.LocationID,
+		Address: apitypes.Address{
+			Street:  building.AddressStreet,
+			City:    building.AddressCity,
+			Zip:     building.AddressZip,
+			Country: building.AddressCountry,
+		}.OrNil(),
 		Footprint:           fp,
 		RepresentativePoint: rp,
-		Notes:               notes,
-		Status:              status,
-		CreatedAt:           createdAt,
-		UpdatedAt:           updatedAt,
+		Notes:               building.Notes,
+		Status:              apitypes.LifecycleStatus(building.Status),
+		CreatedAt:           building.CreatedAt,
+		UpdatedAt:           building.UpdatedAt,
 	}, nil
 }

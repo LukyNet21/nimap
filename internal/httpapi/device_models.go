@@ -17,6 +17,7 @@ import (
 	"github.com/nimap-dev/nimap/internal/db/gen"
 	"github.com/nimap-dev/nimap/internal/httpapi/apitypes"
 	"github.com/nimap-dev/nimap/internal/text"
+	"github.com/nimap-dev/nimap/internal/utils"
 )
 
 type DeviceModelResponse struct {
@@ -186,27 +187,15 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		ctx context.Context,
 		in *ListDeviceModelsInput,
 	) (*ListDeviceModelsOutput, error) {
-		statuses := in.Status
-		if len(statuses) == 0 {
-			statuses = apitypes.ActiveLifecycleStatuses
-		}
-
-		var deviceTypeID *uuid.UUID
-		if in.DeviceTypeID != uuid.Nil {
-			deviceTypeID = &in.DeviceTypeID
-		}
-
-		var manufacturerID *uuid.UUID
-		if in.ManufacturerID != uuid.Nil {
-			manufacturerID = &in.ManufacturerID
-		}
-
 		rows, err := q.ListDeviceModels(ctx, gen.ListDeviceModelsParams{
-			Statuses:       apitypes.LifecycleStatusStrings(statuses),
-			DeviceTypeID:   deviceTypeID,
-			ManufacturerID: manufacturerID,
-			Mounting:       mountingFilter(in.Mounting),
-			TagIds:         in.TagID,
+			Statuses:       apitypes.LifecycleStatusStrings(in.Status),
+			DeviceTypeID:   utils.UUIDFilter(in.DeviceTypeID),
+			ManufacturerID: utils.UUIDFilter(in.ManufacturerID),
+			Mounting: gen.NullMountingType{
+				MountingType: gen.MountingType(in.Mounting),
+				Valid:        in.Mounting != "",
+			},
+			TagIds: in.TagID,
 		})
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
@@ -296,11 +285,6 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		ctx context.Context,
 		in *CreateDeviceModelInput,
 	) (*CreateDeviceModelOutput, error) {
-		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindDeviceModel, in.Body.TagIDs)
-		if err != nil {
-			return nil, err
-		}
-
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
@@ -345,14 +329,8 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			)
 		}
 
-		if err := setTags(ctx, qtx, gen.TagKindDeviceModel, id, tagIDs); err != nil {
-			if gone := tagGoneError(err); gone != nil {
-				return nil, gone
-			}
-
-			return nil, huma.Error500InternalServerError(
-				"device model creation failed",
-			)
+		if err := setTags(ctx, qtx, gen.TagKindDeviceModel, id, in.Body.TagIDs, "device model creation failed"); err != nil {
+			return nil, err
 		}
 
 		if err := tx.Commit(ctx); err != nil {
@@ -430,19 +408,8 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			)
 		}
 
-		tagIDs, err := tagIDsParam(ctx, qtx, gen.TagKindDeviceModel, in.Body.TagIDs)
-		if err != nil {
+		if err := setTags(ctx, qtx, gen.TagKindDeviceModel, id, in.Body.TagIDs, "device model update failed"); err != nil {
 			return nil, err
-		}
-
-		if err := setTags(ctx, qtx, gen.TagKindDeviceModel, id, tagIDs); err != nil {
-			if gone := tagGoneError(err); gone != nil {
-				return nil, gone
-			}
-
-			return nil, huma.Error500InternalServerError(
-				"device model update failed",
-			)
 		}
 
 		if err := tx.Commit(ctx); err != nil {
@@ -476,9 +443,7 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 	) (*struct{}, error) {
 		affected, err := q.DeleteDeviceModel(ctx, in.ID)
 		if err != nil {
-			var pgErr *pgconn.PgError
-			if !errors.As(err, &pgErr) ||
-				(pgErr.Code != "23001" && pgErr.Code != "23503") {
+			if !isStillReferenced(err) {
 				return nil, huma.Error500InternalServerError(
 					"device model deletion failed",
 				)
@@ -587,19 +552,6 @@ func poeStandardResponse(standard gen.NullPoeStandard) *apitypes.PoeStandard {
 	value := apitypes.PoeStandard(standard.PoeStandard)
 
 	return &value
-}
-
-// mountingFilter turns the optional mounting query parameter, empty when it was
-// left out, into the nullable enum the list query takes.
-func mountingFilter(mounting apitypes.MountingType) gen.NullMountingType {
-	if mounting == "" {
-		return gen.NullMountingType{}
-	}
-
-	return gen.NullMountingType{
-		MountingType: gen.MountingType(mounting),
-		Valid:        true,
-	}
 }
 
 // mountingParam turns the optional mounting from a request into the nullable

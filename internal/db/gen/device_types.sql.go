@@ -12,8 +12,6 @@ import (
 const listDeviceTypes = `-- name: ListDeviceTypes :many
 SELECT
   device_types.id, device_types.code, device_types.name, device_types.icon, device_types.color, device_types.sort_order, device_types.created_at, device_types.updated_at, device_types.code_prefix, device_types.code_next,
-  -- What the next generated code would be right now; a preview only, the
-  -- number is taken by AllocateDeviceCode when a device is created.
   device_code_format(code_prefix, device_code_first_free(code_prefix, code_next))::text AS next_code
 FROM device_types
 ORDER BY sort_order, name

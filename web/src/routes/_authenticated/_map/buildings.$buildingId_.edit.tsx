@@ -5,13 +5,16 @@ import {
   useUpdateBuilding,
 } from '#/api/buildings/buildings'
 import type { BuildingResponse } from '#/api/model'
-import { BuildingForm, buildingToValues } from '#/components/building-form'
+import {
+  BuildingForm,
+  buildingToRequest,
+  buildingToValues,
+} from '#/components/building-form'
 import type { BuildingFormValues } from '#/components/building-form'
 import { Panel, PanelNotFound, PanelPending } from '#/components/panel'
 import { Button } from '#/components/ui/button'
 import { toast } from '#/components/ui/toast'
-import { addressToRequest } from '#/lib/address'
-import { useWorldMap } from '#/lib/map'
+import { BUILDING_ZOOM, useSeedPolygon, useWorldMap } from '#/lib/map'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -20,10 +23,9 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import { Crosshair } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '#/lib/auth'
-import { optional } from '#/lib/utils'
 
 export const Route = createFileRoute(
   '/_authenticated/_map/buildings/$buildingId_/edit',
@@ -35,8 +37,6 @@ export const Route = createFileRoute(
   },
   component: EditBuilding,
 })
-
-const BUILDING_ZOOM = 17
 
 function EditBuilding() {
   const { t } = useTranslation('buildings')
@@ -69,7 +69,7 @@ function EditBuilding() {
 
 function EditBuildingForm({ building }: { building: BuildingResponse }) {
   const { t } = useTranslation(['buildings', 'common'])
-  const { flyTo, drawPolygon, cancelDrawing } = useWorldMap()
+  const { flyTo } = useWorldMap()
   const updateBuilding = useUpdateBuilding()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -80,11 +80,7 @@ function EditBuildingForm({ building }: { building: BuildingResponse }) {
     flyTo(longitude, latitude, BUILDING_ZOOM)
   }, [flyTo, longitude, latitude])
 
-  const initialFootprint = useRef(building.footprint)
-  useEffect(() => {
-    drawPolygon(initialFootprint.current)
-    return () => cancelDrawing()
-  }, [drawPolygon, cancelDrawing])
+  useSeedPolygon(building.footprint)
 
   async function handleSubmit(value: BuildingFormValues) {
     if (!value.footprint) return
@@ -92,13 +88,7 @@ function EditBuildingForm({ building }: { building: BuildingResponse }) {
     try {
       const res = await updateBuilding.mutateAsync({
         id: building.id,
-        data: {
-          name: value.name,
-          locationId: value.locationId,
-          address: addressToRequest(value.address),
-          footprint: value.footprint,
-          notes: optional(value.notes),
-        },
+        data: buildingToRequest(value, value.footprint),
       })
 
       if (res.status !== 200) {

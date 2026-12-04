@@ -29,7 +29,6 @@ export default {
     placeholder: 'Add a tag…',
     empty: 'No tags yet. Type a name to create one.',
     create: 'Create tag “{{name}}”',
-    remove: 'Remove {{name}}',
     couldNotCreate: 'Could not create the tag',
   },
   filter: {
@@ -41,7 +40,6 @@ export default {
     loadFailed: 'Failed to load tags',
     new: 'New tag',
     search: 'Search tags…',
-    empty: 'No tags yet.',
     name: 'Name',
     color: 'Colour',
     usage: 'Used by',
@@ -53,7 +51,6 @@ export default {
       manufacturer_one: '{{count}} manufacturer',
       manufacturer_other: '{{count}} manufacturers',
     },
-    edit: 'Edit tag',
   },
   form: {
     newTitle: 'New tag',

@@ -2,6 +2,7 @@ import { useListBuildings } from '#/api/buildings/buildings'
 import type { BuildingResponse } from '#/api/model'
 import { DataTable } from '#/components/data-table/data-table'
 import { DataTableColumnHeader } from '#/components/data-table/data-table-column-header'
+import { searchTexts } from '#/components/data-table/data-table-features'
 import type { DataTableFeatures } from '#/components/data-table/data-table-features'
 import { LifecycleBadge } from '#/components/lifecycle-badge'
 import { formatAddress } from '#/lib/address'
@@ -41,14 +42,10 @@ function useColumns() {
               {t('list.name')}
             </DataTableColumnHeader>
           ),
-          filterFn: (row, _columnId, filterValue) => {
-            const needle = String(filterValue).toLowerCase()
-
-            return (
-              row.original.name.toLowerCase().includes(needle) ||
-              formatAddress(row.original.address).toLowerCase().includes(needle)
-            )
-          },
+          filterFn: searchTexts((building) => [
+            building.name,
+            formatAddress(building.address),
+          ]),
           cell: ({ row, getValue }) => (
             <div className="grid gap-0.5">
               <Link

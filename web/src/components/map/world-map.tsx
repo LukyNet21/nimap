@@ -111,11 +111,7 @@ export function WorldMap() {
     }
   }, [registerDraw, setMapReady])
 
-  const [hoveredBuilding, setHoveredBuilding] = useState<{
-    name: string
-    longitude: number
-    latitude: number
-  } | null>(null)
+  const [hoveringBuilding, setHoveringBuilding] = useState(false)
 
   function handleClick(event: MapLayerMouseEvent) {
     if (isPicking) {
@@ -143,18 +139,7 @@ export function WorldMap() {
   function handleMouseMove(event: MapLayerMouseEvent) {
     if (isDrawing || isPicking) return
 
-    const feature = event.features?.[0]
-
-    if (!feature) {
-      setHoveredBuilding(null)
-      return
-    }
-
-    setHoveredBuilding({
-      name: feature.properties.name,
-      longitude: event.lngLat.lng,
-      latitude: event.lngLat.lat,
-    })
+    setHoveringBuilding(!!event.features?.[0])
   }
 
   function onMapReady(event: { target: MapLibreMap }) {
@@ -191,7 +176,7 @@ export function WorldMap() {
       cursor={
         isDrawing || isPicking
           ? 'crosshair'
-          : hoveredBuilding
+          : hoveringBuilding
             ? 'pointer'
             : 'grab'
       }

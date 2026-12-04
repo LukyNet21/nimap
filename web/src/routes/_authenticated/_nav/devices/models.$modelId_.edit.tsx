@@ -12,7 +12,7 @@ import { can } from '#/lib/auth'
 import {
   deviceModelToRequest,
   deviceModelToValues,
-  formatModelName,
+  formatModelFullName,
 } from '#/lib/device-models'
 import type { DeviceModelFormValues } from '#/lib/device-models'
 import { useQueryClient } from '@tanstack/react-query'
@@ -119,7 +119,7 @@ function EditDeviceModelForm({ model }: { model: DeviceModelResponse }) {
   return (
     <Panel
       title={t('edit.title', {
-        name: `${model.manufacturer.name} ${formatModelName(model)}`,
+        name: formatModelFullName(model),
       })}
       back={backToDetail}
       backLabel={t('detail.backToModel')}

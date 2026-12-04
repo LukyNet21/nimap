@@ -10,18 +10,8 @@ import { FormSection } from '#/components/form-section'
 import { SelectField } from '#/components/form/select-field'
 import { TextField } from '#/components/form/text-field'
 import { RelativeDate } from '#/components/formatted-date'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '#/components/ui/alert-dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
+import { AlertDialog, AlertDialogTrigger } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { toast } from '#/components/ui/toast'
 import { cn } from '#/lib/utils'
@@ -290,33 +280,16 @@ function RevokeApiKeyButton({ apiKey }: { apiKey: APIKey }) {
       >
         {t('apiKeys.revoke')}
       </AlertDialogTrigger>
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <KeyRound />
-          </AlertDialogMedia>
-          <AlertDialogTitle>
-            {t('apiKeys.revokeTitle', { name: apiKey.name })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('apiKeys.revokeDescription')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel variant="outline" disabled={revoke.isPending}>
-            {t('common:actions.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={revoke.isPending}
-            onClick={handleRevoke}
-          >
-            {revoke.isPending
-              ? t('apiKeys.revoking')
-              : t('apiKeys.revokeSubmit')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmDialog
+        icon={<KeyRound />}
+        title={t('apiKeys.revokeTitle', { name: apiKey.name })}
+        description={t('apiKeys.revokeDescription')}
+        confirm={
+          revoke.isPending ? t('apiKeys.revoking') : t('apiKeys.revokeSubmit')
+        }
+        pending={revoke.isPending}
+        onConfirm={handleRevoke}
+      />
     </AlertDialog>
   )
 }

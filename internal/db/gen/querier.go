@@ -23,25 +23,23 @@ type Querier interface {
 	CountFloorsInBuilding(ctx context.Context, buildingID uuid.UUID) (int64, error)
 	CountLocationChildren(ctx context.Context, id uuid.UUID) (int64, error)
 	CountRoomsOnFloor(ctx context.Context, floorID uuid.UUID) (int64, error)
-	CountTagUsage(ctx context.Context, id uuid.UUID) (int64, error)
-	CountTagsOfKind(ctx context.Context, arg CountTagsOfKindParams) (int64, error)
 	CountUsersWithRole(ctx context.Context, roleID int16) (int64, error)
 	CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) (CreateAPIKeyRow, error)
 	CreateAsset(ctx context.Context, arg CreateAssetParams) (Asset, error)
 	CreateBuilding(ctx context.Context, arg CreateBuildingParams) (CreateBuildingRow, error)
-	CreateBuildingAssetAttachment(ctx context.Context, arg CreateBuildingAssetAttachmentParams) (AssetAttachment, error)
+	CreateBuildingAssetAttachment(ctx context.Context, arg CreateBuildingAssetAttachmentParams) error
 	CreateDevice(ctx context.Context, arg CreateDeviceParams) (uuid.UUID, error)
 	CreateDeviceModel(ctx context.Context, arg CreateDeviceModelParams) (uuid.UUID, error)
-	CreateDeviceModelAssetAttachment(ctx context.Context, arg CreateDeviceModelAssetAttachmentParams) (AssetAttachment, error)
+	CreateDeviceModelAssetAttachment(ctx context.Context, arg CreateDeviceModelAssetAttachmentParams) error
 	CreateDevicePlacement(ctx context.Context, arg CreateDevicePlacementParams) (uuid.UUID, error)
 	CreateFloor(ctx context.Context, arg CreateFloorParams) (uuid.UUID, error)
-	CreateFloorAssetAttachment(ctx context.Context, arg CreateFloorAssetAttachmentParams) (AssetAttachment, error)
+	CreateFloorAssetAttachment(ctx context.Context, arg CreateFloorAssetAttachmentParams) error
 	CreateFloorPlanVersion(ctx context.Context, arg CreateFloorPlanVersionParams) (uuid.UUID, error)
 	CreateLocation(ctx context.Context, arg CreateLocationParams) (CreateLocationRow, error)
-	CreateLocationAssetAttachment(ctx context.Context, arg CreateLocationAssetAttachmentParams) (AssetAttachment, error)
+	CreateLocationAssetAttachment(ctx context.Context, arg CreateLocationAssetAttachmentParams) error
 	CreateManufacturer(ctx context.Context, arg CreateManufacturerParams) (Manufacturer, error)
 	CreateRoom(ctx context.Context, arg CreateRoomParams) (uuid.UUID, error)
-	CreateRoomAssetAttachment(ctx context.Context, arg CreateRoomAssetAttachmentParams) (AssetAttachment, error)
+	CreateRoomAssetAttachment(ctx context.Context, arg CreateRoomAssetAttachmentParams) error
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
 	CreateUserIdentity(ctx context.Context, arg CreateUserIdentityParams) error
@@ -65,7 +63,7 @@ type Querier interface {
 	EndDevicePlacement(ctx context.Context, deviceID uuid.UUID) (int64, error)
 	FindRoomAtPoint(ctx context.Context, arg FindRoomAtPointParams) (uuid.UUID, error)
 	FindTagByName(ctx context.Context, arg FindTagByNameParams) (uuid.UUID, error)
-	GetActiveFloorPlanVersionID(ctx context.Context, floorID uuid.UUID) (uuid.UUID, error)
+	GetActiveFloorPlanVersion(ctx context.Context, floorID uuid.UUID) (GetActiveFloorPlanVersionRow, error)
 	GetAsset(ctx context.Context, id uuid.UUID) (Asset, error)
 	GetBuilding(ctx context.Context, id uuid.UUID) (GetBuildingRow, error)
 	GetDevice(ctx context.Context, id uuid.UUID) (GetDeviceRow, error)
@@ -76,7 +74,6 @@ type Querier interface {
 	GetLocation(ctx context.Context, id uuid.UUID) (GetLocationRow, error)
 	GetManufacturer(ctx context.Context, id uuid.UUID) (Manufacturer, error)
 	GetRoom(ctx context.Context, id uuid.UUID) (GetRoomRow, error)
-	GetTag(ctx context.Context, id uuid.UUID) (Tag, error)
 	GetUserByAPIKey(ctx context.Context, tokenHash []byte) (GetUserByAPIKeyRow, error)
 	GetUserByEmail(ctx context.Context, lower string) (GetUserByEmailRow, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error)
@@ -118,12 +115,6 @@ type Querier interface {
 	LockCurrentDevicePlacement(ctx context.Context, deviceID uuid.UUID) (LockCurrentDevicePlacementRow, error)
 	MoveDevicesOnFloor(ctx context.Context, arg MoveDevicesOnFloorParams) (int64, error)
 	MoveRoomsOnFloor(ctx context.Context, arg MoveRoomsOnFloorParams) (int64, error)
-	// Picks the location whose area a footprint overlaps the most, so a building
-	// drawn inside a campus lands in the campus rather than in whichever location
-	// happened to be found first. Out-of-service locations are never suggested, and
-	// neither are the ones nobody has drawn yet: `area IS NOT NULL` says so up
-	// front, where the GIST index can use it, instead of leaving it to
-	// ST_Intersects returning NULL.
 	SuggestLocationForFootprint(ctx context.Context, footprint string) (SuggestLocationForFootprintRow, error)
 	TouchAPIKey(ctx context.Context, id uuid.UUID) error
 	TouchUserIdentity(ctx context.Context, arg TouchUserIdentityParams) error
@@ -138,14 +129,12 @@ type Querier interface {
 	UpdateFloor(ctx context.Context, arg UpdateFloorParams) (uuid.UUID, error)
 	UpdateFloorPlanGeoreference(ctx context.Context, arg UpdateFloorPlanGeoreferenceParams) (uuid.UUID, error)
 	UpdateFloorStatus(ctx context.Context, arg UpdateFloorStatusParams) (uuid.UUID, error)
-	// Leaves the status alone: taking a location out of service is its own
-	// operation, the same split the buildings queries make.
 	UpdateLocation(ctx context.Context, arg UpdateLocationParams) (UpdateLocationRow, error)
 	UpdateLocationStatus(ctx context.Context, arg UpdateLocationStatusParams) (UpdateLocationStatusRow, error)
 	UpdateManufacturer(ctx context.Context, arg UpdateManufacturerParams) (Manufacturer, error)
 	UpdateRoom(ctx context.Context, arg UpdateRoomParams) (uuid.UUID, error)
 	UpdateRoomStatus(ctx context.Context, arg UpdateRoomStatusParams) (uuid.UUID, error)
-	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
+	UpdateTag(ctx context.Context, arg UpdateTagParams) (UpdateTagRow, error)
 	UpdateUserAccount(ctx context.Context, arg UpdateUserAccountParams) (UpdateUserAccountRow, error)
 	UpdateUserPasswordHash(ctx context.Context, arg UpdateUserPasswordHashParams) error
 	UpdateUserPreferences(ctx context.Context, arg UpdateUserPreferencesParams) (UpdateUserPreferencesRow, error)

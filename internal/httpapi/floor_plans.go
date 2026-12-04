@@ -300,13 +300,8 @@ func RegisterFloorPlans(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store 
 		}()
 
 		var place placement
-		if activeID, err := q.GetActiveFloorPlanVersionID(ctx, in.FloorID); err == nil {
-			active, err := q.GetFloorPlanVersion(ctx, activeID)
-			if err != nil {
-				return nil, huma.Error500InternalServerError("floor plan creation failed")
-			}
-
-			place = placementOf(active)
+		if active, err := q.GetActiveFloorPlanVersion(ctx, in.FloorID); err == nil {
+			place = placementOf(gen.GetFloorPlanVersionRow(active))
 			if active.RasterWidth != nil && *active.RasterWidth > 0 {
 				place.pixelSize *= float64(*active.RasterWidth) / float64(raster.Width)
 			}

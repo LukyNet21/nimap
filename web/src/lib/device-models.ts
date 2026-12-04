@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next'
  * Orval mints a mounting enum per schema (response, create, update), all with
  * the same values. This is the name to use for "a mounting type".
  */
-export type MountingType = DeviceModelResponseMounting
+type MountingType = DeviceModelResponseMounting
 
 /** Each mounting type's name in the interface language. */
 export function useMountingLabels(): Record<MountingType, string> {
@@ -35,7 +35,7 @@ export function useMountingOptions() {
 }
 
 /** Orval's per-schema enum again: one name for "a PoE standard". */
-export type PoeStandard = DeviceModelResponsePoeInStandard
+type PoeStandard = DeviceModelResponsePoeInStandard
 
 /** The standards keep their IEEE names; only "passive" is a word to translate. */
 export function usePoeStandardLabels(): Record<PoeStandard, string> {
@@ -63,6 +63,15 @@ export function formatModelName(
   const name = model.displayName ?? model.name
 
   return model.variant ? `${name} (${model.variant})` : name
+}
+
+export function formatModelFullName(
+  model: Pick<
+    DeviceModelResponse,
+    'name' | 'displayName' | 'variant' | 'manufacturer'
+  >,
+): string {
+  return `${model.manufacturer.name} ${formatModelName(model)}`
 }
 
 /** The list's summaries of a model, in the interface language. */
@@ -220,7 +229,7 @@ export function deviceModelToRequest(values: DeviceModelFormValues) {
     heightMm: values.heightMm,
     depthMm: values.depthMm,
     rackUnits: values.rackUnits,
-    mounting: values.mounting === '' ? undefined : values.mounting,
+    mounting: optional(values.mounting),
     powerWattsMax: values.powerWattsMax,
     poeIn: values.poeIn,
     poeOut: values.poeOut,
