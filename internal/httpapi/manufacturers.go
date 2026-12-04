@@ -23,7 +23,7 @@ type ManufacturerResponse struct {
 	Name      string    `json:"name"`
 	Website   *string   `json:"website,omitempty"`
 	Notes     *string   `json:"notes,omitempty"`
-	Tags      []TagRef  `json:"tags,omitempty" doc:"The manufacturer's tags, by name; left out where a manufacturer is nested in a device model"`
+	Tags      []TagRef  `json:"tags" doc:"The manufacturer's tags, by name"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
@@ -189,6 +189,10 @@ func RegisterManufacturers(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 
 		err = setTags(ctx, qtx, gen.TagKindManufacturer, manufacturer.ID, tagIDs)
 		if err != nil {
+			if gone := tagGoneError(err); gone != nil {
+				return nil, gone
+			}
+
 			return nil, huma.Error500InternalServerError(
 				"manufacturer creation failed",
 			)
@@ -221,11 +225,6 @@ func RegisterManufacturers(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		ctx context.Context,
 		in *UpdateManufacturerInput,
 	) (*UpdateManufacturerOutput, error) {
-		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindManufacturer, in.Body.TagIDs)
-		if err != nil {
-			return nil, err
-		}
-
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
@@ -256,8 +255,17 @@ func RegisterManufacturers(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			)
 		}
 
+		tagIDs, err := tagIDsParam(ctx, qtx, gen.TagKindManufacturer, in.Body.TagIDs)
+		if err != nil {
+			return nil, err
+		}
+
 		err = setTags(ctx, qtx, gen.TagKindManufacturer, manufacturer.ID, tagIDs)
 		if err != nil {
+			if gone := tagGoneError(err); gone != nil {
+				return nil, gone
+			}
+
 			return nil, huma.Error500InternalServerError(
 				"manufacturer update failed",
 			)
@@ -348,8 +356,7 @@ func manufacturerCheckError(err error) error {
 	}
 }
 
-// withManufacturerTags answers for one manufacturer with its tags, which the
-// nested copy in a device model leaves out.
+// withManufacturerTags answers for one manufacturer with its tags.
 func withManufacturerTags(
 	ctx context.Context,
 	q *gen.Queries,

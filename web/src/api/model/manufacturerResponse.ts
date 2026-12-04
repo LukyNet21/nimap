@@ -13,8 +13,8 @@ export interface ManufacturerResponse {
   id: string;
   name: string;
   notes?: string;
-  /** The manufacturer's tags, by name; left out where a manufacturer is nested in a device model */
-  tags?: TagRef[];
+  /** The manufacturer's tags, by name */
+  tags: TagRef[];
   updatedAt: string;
   website?: string;
 }

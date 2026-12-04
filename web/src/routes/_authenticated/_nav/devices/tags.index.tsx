@@ -36,6 +36,7 @@ import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { toast } from '#/components/ui/toast'
 import { useCan } from '#/lib/auth'
+import { ALL_LIFECYCLE_STATUSES } from '#/lib/lifecycle'
 import { TAG_COLORS } from '#/lib/tags'
 import type { TagColor } from '#/lib/tags'
 import { cn } from '#/lib/utils'
@@ -64,7 +65,8 @@ function UsageLink({ tag, kind }: { tag: TagResponse; kind: TagKind }) {
   if (tag.usageCount === 0) return <MutedCell>0</MutedCell>
 
   const label = t(`list.usageCount.${kind}`, { count: tag.usageCount })
-  const search = { tagId: [tag.id] }
+  // The count takes in every status, so the list has to show them all too.
+  const search = { tagId: [tag.id], status: ALL_LIFECYCLE_STATUSES }
   const className = 'hover:underline'
 
   switch (kind) {
@@ -82,7 +84,11 @@ function UsageLink({ tag, kind }: { tag: TagResponse; kind: TagKind }) {
       )
     case 'manufacturer':
       return (
-        <Link to="/devices/manufacturers" search={search} className={className}>
+        <Link
+          to="/devices/manufacturers"
+          search={{ tagId: search.tagId }}
+          className={className}
+        >
           {label}
         </Link>
       )
@@ -222,6 +228,7 @@ function AllTags() {
         <TagDialog
           kind={kind}
           tag={editing === 'new' ? undefined : editing}
+          nextColor={TAG_COLORS[1 + ((tags?.length ?? 0) % 16)]}
           onClose={() => setEditing(null)}
         />
       )}
@@ -237,10 +244,13 @@ function AllTags() {
 function TagDialog({
   kind,
   tag,
+  nextColor,
   onClose,
 }: {
   kind: TagKind
   tag: TagResponse | undefined
+  /** The colour the server gives a new tag when none is picked. */
+  nextColor: TagColor
   onClose: () => void
 }) {
   const { t } = useTranslation(['tags', 'common'])
@@ -249,7 +259,7 @@ function TagDialog({
   const updateTag = useUpdateTag()
   const deleteTag = useDeleteTag()
   const [name, setName] = useState(tag?.name ?? '')
-  const [color, setColor] = useState<TagColor | undefined>(tag?.color)
+  const [color, setColor] = useState<TagColor>(tag?.color ?? nextColor)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const pending = createTag.isPending || updateTag.isPending
 
@@ -267,7 +277,7 @@ function TagDialog({
       const res = tag
         ? await updateTag.mutateAsync({
             id: tag.id,
-            data: { name: trimmed, color: color ?? tag.color },
+            data: { name: trimmed, color },
           })
         : await createTag.mutateAsync({ data: { kind, name: trimmed, color } })
 
@@ -384,7 +394,7 @@ function TagDialog({
 
             {name.trim() && (
               <TagBadge
-                tag={{ name: name.trim(), color: color ?? 'gray' }}
+                tag={{ name: name.trim(), color }}
                 className="justify-self-start"
               />
             )}

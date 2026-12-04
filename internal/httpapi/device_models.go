@@ -215,11 +215,20 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		}
 
 		ids := make([]uuid.UUID, len(rows))
+		manufacturerIDs := make([]uuid.UUID, len(rows))
 		for i, row := range rows {
 			ids[i] = row.DeviceModel.ID
+			manufacturerIDs[i] = row.Manufacturer.ID
 		}
 
 		tags, err := tagsByOwner(ctx, q, gen.TagKindDeviceModel, ids)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(
+				"device model list failed",
+			)
+		}
+
+		manufacturerTags, err := tagsByOwner(ctx, q, gen.TagKindManufacturer, manufacturerIDs)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
 				"device model list failed",
@@ -230,6 +239,7 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		for _, row := range rows {
 			model := deviceModelResponse(row.DeviceModel, row.DeviceType, row.Manufacturer)
 			model.Tags = tags[model.ID]
+			model.Manufacturer.Tags = manufacturerTags[row.Manufacturer.ID]
 			result = append(result, model)
 		}
 
@@ -336,6 +346,10 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		}
 
 		if err := setTags(ctx, qtx, gen.TagKindDeviceModel, id, tagIDs); err != nil {
+			if gone := tagGoneError(err); gone != nil {
+				return nil, gone
+			}
+
 			return nil, huma.Error500InternalServerError(
 				"device model creation failed",
 			)
@@ -368,11 +382,6 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 		ctx context.Context,
 		in *UpdateDeviceModelInput,
 	) (*UpdateDeviceModelOutput, error) {
-		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindDeviceModel, in.Body.TagIDs)
-		if err != nil {
-			return nil, err
-		}
-
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(
@@ -421,7 +430,16 @@ func RegisterDeviceModels(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			)
 		}
 
+		tagIDs, err := tagIDsParam(ctx, qtx, gen.TagKindDeviceModel, in.Body.TagIDs)
+		if err != nil {
+			return nil, err
+		}
+
 		if err := setTags(ctx, qtx, gen.TagKindDeviceModel, id, tagIDs); err != nil {
+			if gone := tagGoneError(err); gone != nil {
+				return nil, gone
+			}
+
 			return nil, huma.Error500InternalServerError(
 				"device model update failed",
 			)
@@ -615,8 +633,14 @@ func getDeviceModelResponse(
 		return DeviceModelResponse{}, err
 	}
 
+	manufacturer, err := withManufacturerTags(ctx, q, row.Manufacturer)
+	if err != nil {
+		return DeviceModelResponse{}, err
+	}
+
 	model := deviceModelResponse(row.DeviceModel, row.DeviceType, row.Manufacturer)
 	model.Tags = tags[id]
+	model.Manufacturer = manufacturer
 
 	return model, nil
 }

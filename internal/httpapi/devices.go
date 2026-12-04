@@ -322,11 +322,6 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			return nil, err
 		}
 
-		tagIDs, err := tagIDsParam(ctx, q, gen.TagKindDevice, in.Body.TagIDs)
-		if err != nil {
-			return nil, err
-		}
-
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("device update failed")
@@ -360,7 +355,16 @@ func RegisterDevices(api huma.API, q *gen.Queries, pool *pgxpool.Pool) {
 			return nil, huma.Error500InternalServerError("device update failed")
 		}
 
+		tagIDs, err := tagIDsParam(ctx, qtx, gen.TagKindDevice, in.Body.TagIDs)
+		if err != nil {
+			return nil, err
+		}
+
 		if err := setTags(ctx, qtx, gen.TagKindDevice, id, tagIDs); err != nil {
+			if gone := tagGoneError(err); gone != nil {
+				return nil, gone
+			}
+
 			return nil, huma.Error500InternalServerError("device update failed")
 		}
 
@@ -527,6 +531,10 @@ var errDeviceTypeUnknown = errors.New("device type or model not found")
 func deviceCheckError(err error) error {
 	if errors.Is(err, errDeviceTypeUnknown) {
 		return huma.Error422UnprocessableEntity("device model or type not found")
+	}
+
+	if gone := tagGoneError(err); gone != nil {
+		return gone
 	}
 
 	var pgErr *pgconn.PgError

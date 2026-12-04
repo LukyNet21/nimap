@@ -167,16 +167,9 @@ func RegisterTags(api huma.API, q *gen.Queries) {
 			return nil, huma.Error500InternalServerError("tag update failed")
 		}
 
-		rows, err := q.ListTags(ctx, tag.Kind)
+		usage, err := q.CountTagUsage(ctx, tag.ID)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("tag update failed")
-		}
-
-		var usage int64
-		for _, row := range rows {
-			if row.ID == tag.ID {
-				usage = row.UsageCount
-			}
 		}
 
 		return &TagOutput{Body: tagResponse(tag, usage)}, nil
@@ -253,6 +246,25 @@ func tagCheckError(err error) error {
 		return huma.Error409Conflict("a tag with that name already exists")
 	case "23514":
 		return huma.Error422UnprocessableEntity("name cannot be blank")
+	default:
+		return nil
+	}
+}
+
+// tagGoneError answers a tag deleted between tagIDsParam and setTags the way
+// tagIDsParam would have, and returns nil for anything else.
+func tagGoneError(err error) error {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "23503" {
+		return nil
+	}
+
+	switch pgErr.ConstraintName {
+	case "device_tag_tag_fk", "device_model_tag_tag_fk", "manufacturer_tag_tag_fk":
+		return huma.Error422UnprocessableEntity(
+			"tagIds has a tag that does not exist",
+			&huma.ErrorDetail{Location: "body.tagIds", Message: "unknown tag, or one for another kind of record"},
+		)
 	default:
 		return nil
 	}

@@ -28,7 +28,12 @@ export function TagFilter({
   const { t } = useTranslation('tags')
   const { data } = useListTags({ kind })
   const tags = data?.status === 200 ? data.data : []
-  const picked = value ?? []
+  // A tag deleted since the URL was made has no row to untick, so it is left
+  // out here and dropped by the next change.
+  const picked =
+    data?.status === 200
+      ? (value ?? []).filter((id) => tags.some((tag) => tag.id === id))
+      : (value ?? [])
 
   return (
     <DropdownMenu>

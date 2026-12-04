@@ -137,3 +137,13 @@ WHERE manufacturer_id = sqlc.arg(owner_id);
 -- name: InsertManufacturerTags :exec
 INSERT INTO manufacturer_tags (manufacturer_id, tag_id)
 SELECT sqlc.arg(owner_id), unnest(sqlc.arg(tag_ids)::uuid[]);
+
+-- name: CountTagUsage :one
+SELECT
+  CASE t.kind
+    WHEN 'device' THEN (SELECT count(*) FROM device_tags dt WHERE dt.tag_id = t.id)
+    WHEN 'device_model' THEN (SELECT count(*) FROM device_model_tags dmt WHERE dmt.tag_id = t.id)
+    ELSE (SELECT count(*) FROM manufacturer_tags mt WHERE mt.tag_id = t.id)
+  END::bigint AS usage_count
+FROM tags t
+WHERE t.id = sqlc.arg(id);

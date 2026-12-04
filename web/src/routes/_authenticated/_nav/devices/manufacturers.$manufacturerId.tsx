@@ -147,7 +147,7 @@ function ViewManufacturer() {
           back={<Link to="/devices/manufacturers" />}
           backLabel={t('detail.back')}
           summary={
-            manufacturer.tags?.length ? (
+            manufacturer.tags.length > 0 ? (
               <TagList tags={manufacturer.tags} kind="manufacturer" />
             ) : undefined
           }

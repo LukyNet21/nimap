@@ -12,6 +12,24 @@ import (
 	"github.com/google/uuid"
 )
 
+const countTagUsage = `-- name: CountTagUsage :one
+SELECT
+  CASE t.kind
+    WHEN 'device' THEN (SELECT count(*) FROM device_tags dt WHERE dt.tag_id = t.id)
+    WHEN 'device_model' THEN (SELECT count(*) FROM device_model_tags dmt WHERE dmt.tag_id = t.id)
+    ELSE (SELECT count(*) FROM manufacturer_tags mt WHERE mt.tag_id = t.id)
+  END::bigint AS usage_count
+FROM tags t
+WHERE t.id = $1
+`
+
+func (q *Queries) CountTagUsage(ctx context.Context, id uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countTagUsage, id)
+	var usage_count int64
+	err := row.Scan(&usage_count)
+	return usage_count, err
+}
+
 const countTagsOfKind = `-- name: CountTagsOfKind :one
 SELECT count(*)
 FROM tags

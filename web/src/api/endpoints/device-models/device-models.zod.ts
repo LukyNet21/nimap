@@ -47,7 +47,7 @@ export const ListDeviceModelsResponseItem = zod.object({
   "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
   "id": zod.string(),
   "name": zod.string()
-})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
+})).describe('The manufacturer\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),
@@ -142,7 +142,7 @@ export const CreateDeviceModelResponse = zod.object({
   "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
   "id": zod.string(),
   "name": zod.string()
-})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
+})).describe('The manufacturer\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),
@@ -215,7 +215,7 @@ export const GetDeviceModelResponse = zod.object({
   "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
   "id": zod.string(),
   "name": zod.string()
-})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
+})).describe('The manufacturer\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),
@@ -312,7 +312,7 @@ export const UpdateDeviceModelResponse = zod.object({
   "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
   "id": zod.string(),
   "name": zod.string()
-})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
+})).describe('The manufacturer\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),
@@ -379,7 +379,7 @@ export const UpdateDeviceModelStatusResponse = zod.object({
   "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
   "id": zod.string(),
   "name": zod.string()
-})).optional().describe('The manufacturer\'s tags, by name; left out where a manufacturer is nested in a device model'),
+})).describe('The manufacturer\'s tags, by name'),
   "updatedAt": zod.iso.datetime({"offset":true}),
   "website": zod.string().optional()
 }),

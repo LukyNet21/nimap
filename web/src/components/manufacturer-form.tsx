@@ -33,7 +33,7 @@ export function manufacturerToValues(
     name: manufacturer.name,
     website: manufacturer.website ?? '',
     notes: manufacturer.notes ?? '',
-    tagIds: (manufacturer.tags ?? []).map((tag) => tag.id),
+    tagIds: manufacturer.tags.map((tag) => tag.id),
   }
 }
 

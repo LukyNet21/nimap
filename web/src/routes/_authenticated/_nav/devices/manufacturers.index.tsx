@@ -21,7 +21,7 @@ import * as zod from 'zod'
 
 /** The tag filter lives in the URL, named like the API's query parameter. */
 const searchSchema = zod.object({
-  tagId: zod.array(zod.string()).min(1).optional().catch(undefined),
+  tagId: zod.array(zod.uuid()).min(1).optional().catch(undefined),
 })
 
 export const Route = createFileRoute(
@@ -56,7 +56,7 @@ function useColumns() {
             return [
               row.original.name,
               row.original.website,
-              ...(row.original.tags ?? []).map((tag) => tag.name),
+              ...row.original.tags.map((tag) => tag.name),
             ].some((text) => text?.toLowerCase().includes(needle))
           },
           cell: ({ row, getValue }) => (
@@ -94,8 +94,7 @@ function useColumns() {
           },
         }),
         columnHelper.accessor(
-          (manufacturer) =>
-            (manufacturer.tags ?? []).map((tag) => tag.name).join(', '),
+          (manufacturer) => manufacturer.tags.map((tag) => tag.name).join(', '),
           {
             id: 'tags',
             header: ({ column }) => (

@@ -23,6 +23,7 @@ type Querier interface {
 	CountFloorsInBuilding(ctx context.Context, buildingID uuid.UUID) (int64, error)
 	CountLocationChildren(ctx context.Context, id uuid.UUID) (int64, error)
 	CountRoomsOnFloor(ctx context.Context, floorID uuid.UUID) (int64, error)
+	CountTagUsage(ctx context.Context, id uuid.UUID) (int64, error)
 	CountTagsOfKind(ctx context.Context, arg CountTagsOfKindParams) (int64, error)
 	CountUsersWithRole(ctx context.Context, roleID int16) (int64, error)
 	CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) (CreateAPIKeyRow, error)

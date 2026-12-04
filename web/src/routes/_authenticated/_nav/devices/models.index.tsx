@@ -54,7 +54,7 @@ const searchSchema = zod.object({
   deviceTypeId: zod.string().optional().catch(undefined),
   manufacturerId: zod.string().optional().catch(undefined),
   mounting: zod.enum(DeviceModelResponseMounting).optional().catch(undefined),
-  tagId: zod.array(zod.string()).min(1).optional().catch(undefined),
+  tagId: zod.array(zod.uuid()).min(1).optional().catch(undefined),
 })
 
 type ModelListSearch = zod.infer<typeof searchSchema>

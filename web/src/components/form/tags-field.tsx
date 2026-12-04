@@ -56,6 +56,9 @@ export function TagsField({
 
   const { data } = useListTags({ kind })
   const tags: TagItem[] = data?.status === 200 ? data.data : []
+  // Until the list has loaded the chips can't show the record's tags, so a
+  // pick keeps them rather than dropping what it can't see.
+  const unseen = data?.status === 200 ? [] : field.state.value
   const selected = field.state.value
     .map((id) => tags.find((tag) => tag.id === id))
     .filter((tag) => tag !== undefined)
@@ -120,7 +123,10 @@ export function TagsField({
         }}
         onValueChange={async (next) => {
           const pending = next.find((tag) => tag.create)
-          const ids = next.filter((tag) => !tag.create).map((tag) => tag.id)
+          const ids = [
+            ...unseen,
+            ...next.filter((tag) => !tag.create).map((tag) => tag.id),
+          ]
           setQuery('')
 
           if (pending?.create) {

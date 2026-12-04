@@ -1371,7 +1371,7 @@ components:
         notes:
           type: string
         tags:
-          description: The manufacturer's tags, by name; left out where a manufacturer is nested in a device model
+          description: The manufacturer's tags, by name
           items:
             $ref: "#/components/schemas/TagRef"
           type: array
@@ -1383,6 +1383,7 @@ components:
       required:
         - id
         - name
+        - tags
         - createdAt
         - updatedAt
       type: object
