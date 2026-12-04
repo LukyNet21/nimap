@@ -595,8 +595,8 @@ export const getDeleteFloorPlanVersionUrl = (id: string,) => {
 }
 
 /**
- * Active and archived versions are the floor's history and are refused.
- * @summary Deletes the draft floor plan version with the provided id
+ * Any version can go, the active one included; the floor then shows no plan until another is activated. The uploaded file and converted image are removed once nothing else uses them.
+ * @summary Deletes the floor plan version with the provided id
  */
 export const deleteFloorPlanVersion = async (id: string, options?: RequestInit): Promise<deleteFloorPlanVersionResponse> => {
 
@@ -652,7 +652,7 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
     export type DeleteFloorPlanVersionMutationError = ErrorModel
 
     /**
- * @summary Deletes the draft floor plan version with the provided id
+ * @summary Deletes the floor plan version with the provided id
  */
 export const useDeleteFloorPlanVersion = <TError = ErrorModel,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteFloorPlanVersion>>, TError,{id: string}, TContext>, fetch?: RequestInit}

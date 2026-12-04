@@ -127,10 +127,9 @@ WHERE id = sqlc.arg(id)
   AND status = 'draft'
 RETURNING id;
 
--- name: DeleteDraftFloorPlanVersion :one
+-- name: DeleteFloorPlanVersion :one
 DELETE FROM floor_plan_versions
 WHERE id = sqlc.arg(id)
-  AND status = 'draft'
 RETURNING source_asset_id, raster_asset_id;
 
 -- name: CountFloorPlanVersionsOnFloor :one

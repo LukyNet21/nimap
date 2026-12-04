@@ -62,11 +62,15 @@ export default {
     notActivated: 'Půdorys nebyl aktivován',
   },
   delete: {
-    label: 'Smazat rozpracovanou verzi',
-    title: 'Smazat tuto rozpracovanou verzi?',
-    description:
-      'Rozpracovaná verze i její převedený obrázek se odstraní. Aktivní a archivní verze zůstávají jako historie podlaží.',
-    stillThere: 'Rozpracovaná verze tu stále je',
-    deleted: 'Rozpracovaná verze byla smazána',
+    label: 'Smazat verzi',
+    title: 'Smazat tuto verzi?',
+    description: {
+      draft: 'Rozpracovaná verze i její převedený obrázek se odstraní.',
+      active:
+        'Tento půdorys podlaží právě zobrazuje. Po smazání nebude mít podlaží žádný půdorys, dokud neaktivujete jinou verzi. Místnosti a zařízení zůstanou, kde jsou.',
+      archived: 'Verze se i s převedeným obrázkem odstraní z historie podlaží.',
+    },
+    stillThere: 'Verze tu stále je',
+    deleted: 'Verze byla smazána',
   },
 }

@@ -155,8 +155,8 @@ export const CreateFloorPlanVersionResponse = zod.object({
 })
 
 /**
- * Active and archived versions are the floor's history and are refused.
- * @summary Deletes the draft floor plan version with the provided id
+ * Any version can go, the active one included; the floor then shows no plan until another is activated. The uploaded file and converted image are removed once nothing else uses them.
+ * @summary Deletes the floor plan version with the provided id
  */
 export const DeleteFloorPlanVersionParams = zod.object({
   "id": zod.string()

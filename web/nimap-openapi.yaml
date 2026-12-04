@@ -4565,7 +4565,7 @@ paths:
         - manufacturers
   /api/plan-versions/{id}:
     delete:
-      description: Active and archived versions are the floor's history and are refused.
+      description: Any version can go, the active one included; the floor then shows no plan until another is activated. The uploaded file and converted image are removed once nothing else uses them.
       operationId: delete-floor-plan-version
       parameters:
         - in: path
@@ -4585,7 +4585,7 @@ paths:
       security:
         - session: []
         - apiKey: []
-      summary: Deletes the draft floor plan version with the provided id
+      summary: Deletes the floor plan version with the provided id
       tags:
         - floor-plans
     get:

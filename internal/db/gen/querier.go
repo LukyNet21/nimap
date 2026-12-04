@@ -51,8 +51,8 @@ type Querier interface {
 	DeleteDeviceModel(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteDeviceModelTags(ctx context.Context, ownerID uuid.UUID) error
 	DeleteDeviceTags(ctx context.Context, ownerID uuid.UUID) error
-	DeleteDraftFloorPlanVersion(ctx context.Context, id uuid.UUID) (DeleteDraftFloorPlanVersionRow, error)
 	DeleteFloor(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteFloorPlanVersion(ctx context.Context, id uuid.UUID) (DeleteFloorPlanVersionRow, error)
 	DeleteLocation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteManufacturer(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteManufacturerTags(ctx context.Context, ownerID uuid.UUID) error

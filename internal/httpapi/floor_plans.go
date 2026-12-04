@@ -529,27 +529,19 @@ func RegisterFloorPlans(api huma.API, q *gen.Queries, pool *pgxpool.Pool, store 
 		OperationID:   "delete-floor-plan-version",
 		Method:        http.MethodDelete,
 		Path:          "/api/plan-versions/{id}",
-		Summary:       "Deletes the draft floor plan version with the provided id",
-		Description:   "Active and archived versions are the floor's history and are refused.",
+		Summary:       "Deletes the floor plan version with the provided id",
+		Description:   "Any version can go, the active one included; the floor then shows no plan until another is activated. The uploaded file and converted image are removed once nothing else uses them.",
 		Tags:          []string{"floor-plans"},
 		DefaultStatus: http.StatusNoContent,
 		Metadata:      map[string]any{requirePermissionMetaKey: auth.WriteRecords},
 	}, func(ctx context.Context, in *FloorPlanVersionInput) (*struct{}, error) {
-		deleted, err := q.DeleteDraftFloorPlanVersion(ctx, in.ID)
+		deleted, err := q.DeleteFloorPlanVersion(ctx, in.ID)
 		if err != nil {
-			if !errors.Is(err, pgx.ErrNoRows) {
-				return nil, huma.Error500InternalServerError("floor plan deletion failed")
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, huma.Error404NotFound("floor plan version not found")
 			}
 
-			if _, err := q.GetFloorPlanVersion(ctx, in.ID); err != nil {
-				if errors.Is(err, pgx.ErrNoRows) {
-					return nil, huma.Error404NotFound("floor plan version not found")
-				}
-
-				return nil, huma.Error500InternalServerError("floor plan deletion failed")
-			}
-
-			return nil, huma.Error409Conflict("only a draft floor plan version can be deleted")
+			return nil, huma.Error500InternalServerError("floor plan deletion failed")
 		}
 
 		if err := deleteAssetIfUnreferenced(ctx, q, store, deleted.RasterAssetID); err != nil {

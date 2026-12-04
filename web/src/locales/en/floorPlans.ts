@@ -63,11 +63,16 @@ export default {
     notActivated: 'The floor plan was not activated',
   },
   delete: {
-    label: 'Delete draft',
-    title: 'Delete this draft?',
-    description:
-      'The draft and its converted image are removed. Active and archived versions stay as the history of the floor.',
-    stillThere: 'The draft is still there',
-    deleted: 'The draft was deleted',
+    label: 'Delete version',
+    title: 'Delete this version?',
+    description: {
+      draft: 'The draft and its converted image are removed.',
+      active:
+        'This is the plan the floor shows. Once it is gone, the floor has no plan until you activate another version. Rooms and devices stay where they are.',
+      archived:
+        'The version is removed from the history of the floor, together with its converted image.',
+    },
+    stillThere: 'The version is still there',
+    deleted: 'The version was deleted',
   },
 }

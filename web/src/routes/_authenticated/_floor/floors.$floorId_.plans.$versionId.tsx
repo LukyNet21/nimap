@@ -373,8 +373,7 @@ function Placing({
           </>
         }
         action={
-          canWrite &&
-          version.status === 'draft' && (
+          canWrite && (
             <AlertDialogTrigger
               aria-label={t('delete.label')}
               render={<Button variant="ghost" size="icon" />}
@@ -587,7 +586,7 @@ function Placing({
       <ConfirmDialog
         icon={<Trash2 />}
         title={t('delete.title')}
-        description={t('delete.description')}
+        description={t(`delete.description.${version.status}`)}
         confirm={
           remove.isPending ? t('common:actions.deleting') : t('delete.label')
         }

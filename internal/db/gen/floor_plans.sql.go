@@ -112,21 +112,20 @@ func (q *Queries) CreateFloorPlanVersion(ctx context.Context, arg CreateFloorPla
 	return id, err
 }
 
-const deleteDraftFloorPlanVersion = `-- name: DeleteDraftFloorPlanVersion :one
+const deleteFloorPlanVersion = `-- name: DeleteFloorPlanVersion :one
 DELETE FROM floor_plan_versions
 WHERE id = $1
-  AND status = 'draft'
 RETURNING source_asset_id, raster_asset_id
 `
 
-type DeleteDraftFloorPlanVersionRow struct {
+type DeleteFloorPlanVersionRow struct {
 	SourceAssetID uuid.UUID
 	RasterAssetID uuid.UUID
 }
 
-func (q *Queries) DeleteDraftFloorPlanVersion(ctx context.Context, id uuid.UUID) (DeleteDraftFloorPlanVersionRow, error) {
-	row := q.db.QueryRow(ctx, deleteDraftFloorPlanVersion, id)
-	var i DeleteDraftFloorPlanVersionRow
+func (q *Queries) DeleteFloorPlanVersion(ctx context.Context, id uuid.UUID) (DeleteFloorPlanVersionRow, error) {
+	row := q.db.QueryRow(ctx, deleteFloorPlanVersion, id)
+	var i DeleteFloorPlanVersionRow
 	err := row.Scan(&i.SourceAssetID, &i.RasterAssetID)
 	return i, err
 }
