@@ -25,7 +25,10 @@ export interface CreateDeviceModelRequest {
   heightMm?: number;
   manufacturerId: string;
   mounting?: CreateDeviceModelRequestMounting;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   notes?: string;
   partNumber?: string;

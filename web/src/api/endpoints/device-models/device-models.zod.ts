@@ -80,6 +80,7 @@ export const ListDeviceModelsResponse = zod.array(ListDeviceModelsResponseItem)
  */
 
 
+export const createDeviceModelBodyNameMax = 200;
 
 
 
@@ -96,7 +97,7 @@ export const CreateDeviceModelBody = zod.object({
   "heightMm": zod.int().min(1).optional(),
   "manufacturerId": zod.string(),
   "mounting": zod.enum(['rack', 'wall', 'desktop', 'din_rail', 'ceiling', 'pole', 'embedded', 'other']).optional(),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(createDeviceModelBodyNameMax),
   "notes": zod.string().optional(),
   "partNumber": zod.string().optional(),
   "poeBudgetWatts": zod.int().min(1).optional().describe('Total power the model can supply over PoE, in watts; only with poeOut'),
@@ -251,6 +252,7 @@ export const UpdateDeviceModelParams = zod.object({
 
 
 
+export const updateDeviceModelBodyNameMax = 200;
 
 
 
@@ -267,7 +269,7 @@ export const UpdateDeviceModelBody = zod.object({
   "heightMm": zod.int().min(1).optional(),
   "manufacturerId": zod.string(),
   "mounting": zod.enum(['rack', 'wall', 'desktop', 'din_rail', 'ceiling', 'pole', 'embedded', 'other']).optional(),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(updateDeviceModelBodyNameMax),
   "notes": zod.string().optional(),
   "partNumber": zod.string().optional(),
   "poeBudgetWatts": zod.int().min(1).optional().describe('Total power the model can supply over PoE, in watts; only with poeOut'),

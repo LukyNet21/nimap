@@ -94,7 +94,7 @@ export function DetailNote({
       <h3 className="px-1 text-xs font-medium text-muted-foreground">
         {title}
       </h3>
-      <p className="rounded-lg border bg-card px-3 py-2 text-sm whitespace-pre-line text-muted-foreground">
+      <p className="rounded-lg border bg-card px-3 py-2 text-sm whitespace-pre-line wrap-anywhere text-muted-foreground">
         {children}
       </p>
     </section>

@@ -62,7 +62,7 @@ type ListRoomsInput struct {
 type CreateRoomRequest struct {
 	FloorID     uuid.UUID                `json:"floorId" doc:"The floor the room is on; it cannot be changed later"`
 	RoomTypeID  *uuid.UUID               `json:"roomTypeId,omitempty"`
-	Name        string                   `json:"name" minLength:"1"`
+	Name        string                   `json:"name" minLength:"1" maxLength:"200"`
 	Number      *string                  `json:"number,omitempty" doc:"The room number as it is written on the door"`
 	Description *string                  `json:"description,omitempty"`
 	Department  *string                  `json:"department,omitempty" doc:"Department or person responsible for the room"`
@@ -71,18 +71,26 @@ type CreateRoomRequest struct {
 	Status      apitypes.LifecycleStatus `json:"status"`
 }
 
+func (r *CreateRoomRequest) Resolve(huma.Context) []error {
+	return trimText(r)
+}
+
 type CreateRoomInput struct {
 	Body CreateRoomRequest
 }
 
 type UpdateRoomRequest struct {
 	RoomTypeID  *uuid.UUID             `json:"roomTypeId,omitempty"`
-	Name        string                 `json:"name" minLength:"1"`
+	Name        string                 `json:"name" minLength:"1" maxLength:"200"`
 	Number      *string                `json:"number,omitempty" doc:"The room number as it is written on the door"`
 	Description *string                `json:"description,omitempty"`
 	Department  *string                `json:"department,omitempty" doc:"Department or person responsible for the room"`
 	Notes       *string                `json:"notes,omitempty"`
 	Outline     *apitypes.MultiPolygon `json:"outline,omitempty" doc:"The shape of the room in [longitude, latitude]; omit to remove it"`
+}
+
+func (r *UpdateRoomRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type UpdateRoomInput struct {

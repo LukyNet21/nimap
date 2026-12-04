@@ -29,7 +29,7 @@ export function RoleField({
   const roleLabels = useRoleLabels()
 
   return (
-    <Field>
+    <Field className="relative">
       <FieldLabel
         htmlFor={field.name}
         className={hideLabel ? 'sr-only' : undefined}

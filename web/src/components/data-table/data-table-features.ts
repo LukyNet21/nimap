@@ -1,6 +1,7 @@
 import {
   columnFilteringFeature,
   columnVisibilityFeature,
+  constructSortFn,
   createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
@@ -9,11 +10,11 @@ import {
   rowSortingFeature,
   rowPaginationFeature,
   sortFn_alphanumeric,
-  sortFn_text,
   sortFn_datetime,
   tableFeatures,
 } from '@tanstack/react-table'
 import type { Row, RowData } from '@tanstack/react-table'
+import { compareText, normalizeForSearch } from '#/lib/utils'
 
 export interface DataTableColumnMeta {
   /** Fixed track width, e.g. "7.5rem". Columns without one split what's left. */
@@ -41,7 +42,12 @@ export const features = tableFeatures({
   filterFns: { includesString: filterFn_includesString },
   sortFns: {
     alphanumeric: sortFn_alphanumeric,
-    text: sortFn_text,
+    // Sorts by the interface language, which the built-in text sort ignores.
+    text: constructSortFn({
+      resolveDataValue: (value: unknown) =>
+        value === null || value === undefined ? '' : String(value),
+      sort: (a: string, b: string) => compareText(a, b),
+    }),
     datetime: sortFn_datetime,
   },
 })
@@ -52,7 +58,7 @@ export type DataTableFeatures = typeof features
 
 /**
  * A search column's `filterFn`: keeps a row when any of its texts contains
- * what was typed, ignoring case. Missing texts never match.
+ * what was typed, ignoring case and diacritics. Missing texts never match.
  */
 export function searchTexts<TData extends RowData>(
   texts: (row: TData) => Array<string | null | undefined>,
@@ -62,10 +68,10 @@ export function searchTexts<TData extends RowData>(
     _columnId: string,
     filterValue: unknown,
   ) => {
-    const query = String(filterValue).toLowerCase()
+    const query = normalizeForSearch(String(filterValue))
 
-    return texts(row.original).some((text) =>
-      text?.toLowerCase().includes(query),
+    return texts(row.original).some(
+      (text) => text != null && normalizeForSearch(text).includes(query),
     )
   }
 }

@@ -29,10 +29,14 @@ type ManufacturerResponse struct {
 }
 
 type ManufacturerRequest struct {
-	Name    string       `json:"name" minLength:"1"`
+	Name    string       `json:"name" minLength:"1" maxLength:"200"`
 	Website *string      `json:"website,omitempty"`
 	Notes   *string      `json:"notes,omitempty"`
 	TagIDs  *[]uuid.UUID `json:"tagIds,omitempty" doc:"Manufacturer tags, replacing the ones it has; leave it out to keep them"`
+}
+
+func (r *ManufacturerRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type ListManufacturersInput struct {

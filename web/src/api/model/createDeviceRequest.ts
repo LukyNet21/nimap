@@ -9,7 +9,10 @@ import type { CreateDeviceRequestStatus } from './createDeviceRequestStatus.ts';
 export interface CreateDeviceRequest {
   /** A URL to the JSON Schema for this object. */
   readonly $schema?: string;
-  /** Leave it out or empty to get the next code of the device's type, such as SW-004. A code given here is used as is and does not move the type's counter. */
+  /**
+     * Leave it out or empty to get the next code of the device's type, such as SW-004. A code given here is used as is and does not move the type's counter.
+     * @maxLength 50
+     */
   code?: string;
   /** Exactly one of deviceModelId and deviceTypeId; the type then comes from the model */
   deviceModelId?: string;
@@ -20,7 +23,10 @@ export interface CreateDeviceRequest {
   inventoryNumber?: string;
   /** One IPv4 or IPv6 address, not a network */
   managementIp?: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   notes?: string;
   /** What is actually written on the device */

@@ -13,6 +13,9 @@ export interface CreateTagRequest {
   /** Leave it out to get the next colour of the palette */
   color?: CreateTagRequestColor;
   kind: CreateTagRequestKind;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
   name: string;
 }

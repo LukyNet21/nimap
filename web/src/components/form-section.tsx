@@ -30,7 +30,7 @@ export function FormSection({
         {title}
       </h3>
       <div className="@container/section rounded-lg border bg-card text-sm">
-        <div className="grid gap-4 p-3">
+        <div className="grid grid-cols-1 gap-4 p-3">
           {description && (
             <p className="text-muted-foreground">{description}</p>
           )}
@@ -63,7 +63,7 @@ export function FormRow({
   return (
     <div
       className={cn(
-        'grid items-end gap-4',
+        'grid items-start gap-4',
         columns === 3 ? '@sm/section:grid-cols-3' : '@sm/section:grid-cols-2',
         className,
       )}

@@ -13,6 +13,7 @@ export interface UpdateUserInputBody {
   /**
      * New account username
      * @minLength 3
+     * @maxLength 100
      */
   username: string;
 }

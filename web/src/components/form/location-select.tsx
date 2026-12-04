@@ -128,6 +128,7 @@ export function LocationSelect({
           {options.map((row) => (
             <SelectItem key={row.location.id} value={row.location.id}>
               <span
+                className="truncate"
                 style={{ paddingInlineStart: `${row.depth * INDENT_REM}rem` }}
               >
                 {row.location.name}

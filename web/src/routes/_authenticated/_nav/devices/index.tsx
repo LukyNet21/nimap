@@ -1,3 +1,4 @@
+import { compareText } from '#/lib/utils'
 import { useListDeviceModels } from '#/api/device-models/device-models'
 import { useListDevices } from '#/api/devices/devices'
 import { useListDeviceTypes } from '#/api/device-types/device-types'
@@ -284,7 +285,7 @@ function AllDevices() {
             value: model.id,
             label: formatModelFullName(model),
           }))
-          .sort((a, b) => a.label.localeCompare(b.label))
+          .sort((a, b) => compareText(a.label, b.label))
       : []
 
   const newDevice = canWrite && (

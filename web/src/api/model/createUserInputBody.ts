@@ -21,6 +21,7 @@ export interface CreateUserInputBody {
   /**
      * Account username
      * @minLength 3
+     * @maxLength 100
      */
   username: string;
 }

@@ -15,7 +15,10 @@ export interface CreateLocationRequest {
   address?: Address;
   /** The boundary of the location; omit for one whose extent nobody has established yet */
   area?: MultiPolygon;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   notes?: string;
   /** The location this one sits inside; omit for a location that stands on its own */

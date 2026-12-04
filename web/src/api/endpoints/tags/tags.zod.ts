@@ -30,13 +30,14 @@ export const ListTagsResponse = zod.array(ListTagsResponseItem)
  * A name already taken within the kind, in any case, is refused with 409 and the existing tag's id.
  * @summary Creates a tag
  */
+export const createTagBodyNameMax = 50;
 
 
 
 export const CreateTagBody = zod.object({
   "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']).optional().describe('Leave it out to get the next colour of the palette'),
   "kind": zod.enum(['device', 'device_model', 'manufacturer']),
-  "name": zod.string().min(1)
+  "name": zod.string().min(1).max(createTagBodyNameMax)
 })
 
 export const CreateTagResponse = zod.object({
@@ -68,12 +69,13 @@ export const UpdateTagParams = zod.object({
   "id": zod.string()
 })
 
+export const updateTagBodyNameMax = 50;
 
 
 
 export const UpdateTagBody = zod.object({
   "color": zod.enum(['gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink']),
-  "name": zod.string().min(1)
+  "name": zod.string().min(1).max(updateTagBodyNameMax)
 })
 
 export const UpdateTagResponse = zod.object({

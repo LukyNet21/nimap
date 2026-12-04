@@ -38,8 +38,10 @@ export function ConfirmDialog({
     <AlertDialogContent size="sm">
       <AlertDialogHeader>
         {icon && <AlertDialogMedia>{icon}</AlertDialogMedia>}
-        <AlertDialogTitle>{title}</AlertDialogTitle>
-        <AlertDialogDescription>{description}</AlertDialogDescription>
+        <AlertDialogTitle className="wrap-anywhere">{title}</AlertDialogTitle>
+        <AlertDialogDescription className="wrap-anywhere">
+          {description}
+        </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel variant="outline" disabled={pending}>

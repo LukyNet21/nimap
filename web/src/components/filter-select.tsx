@@ -50,7 +50,7 @@ export function FilterSelect<T extends string>({
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.icon}
-            {option.label}
+            <span className="truncate">{option.label}</span>
           </SelectItem>
         ))}
       </SelectContent>

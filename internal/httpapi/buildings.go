@@ -21,7 +21,7 @@ import (
 )
 
 type CreateBuildingRequest struct {
-	Name       string                   `json:"name" minLength:"1"`
+	Name       string                   `json:"name" minLength:"1" maxLength:"200"`
 	LocationID *uuid.UUID               `json:"locationId,omitempty" doc:"The location this building stands in; omit for one that has not been placed yet"`
 	Address    *apitypes.Address        `json:"address,omitempty"`
 	Footprint  apitypes.MultiPolygon    `json:"footprint"`
@@ -29,16 +29,24 @@ type CreateBuildingRequest struct {
 	Status     apitypes.LifecycleStatus `json:"status"`
 }
 
+func (r *CreateBuildingRequest) Resolve(huma.Context) []error {
+	return trimText(r)
+}
+
 type CreateBuildingInput struct {
 	Body CreateBuildingRequest
 }
 
 type UpdateBuildingRequest struct {
-	Name       string                `json:"name" minLength:"1"`
+	Name       string                `json:"name" minLength:"1" maxLength:"200"`
 	LocationID *uuid.UUID            `json:"locationId,omitempty" doc:"The location this building stands in; omit to detach it from the one it sits in now"`
 	Address    *apitypes.Address     `json:"address,omitempty"`
 	Footprint  apitypes.MultiPolygon `json:"footprint"`
 	Notes      *string               `json:"notes,omitempty"`
+}
+
+func (r *UpdateBuildingRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type UpdateBuildingStatusRequest struct {

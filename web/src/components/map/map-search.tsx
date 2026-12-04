@@ -4,7 +4,7 @@ import { Input } from '#/components/ui/input'
 import { formatAddress } from '#/lib/address'
 import type { Bounds } from '#/lib/map'
 import { multiPolygonBounds, useWorldMap } from '#/lib/map'
-import { cn } from '#/lib/utils'
+import { cn, normalizeForSearch } from '#/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -154,9 +154,9 @@ export function MapSearch() {
 
   // Yours first, and without waiting on the network: the list is already cached.
   const buildingResults = useMemo<BuildingResult[]>(() => {
-    const lowercaseQuery = trimmedQuery.toLowerCase()
+    const normalizedQuery = normalizeForSearch(trimmedQuery)
 
-    if (lowercaseQuery.length < MIN_QUERY_LENGTH) return []
+    if (normalizedQuery.length < MIN_QUERY_LENGTH) return []
     if (buildingsResponse?.status !== 200) return []
 
     return buildingsResponse.data
@@ -166,8 +166,8 @@ export function MapSearch() {
       }))
       .filter(
         ({ building, address }) =>
-          building.name.toLowerCase().includes(lowercaseQuery) ||
-          address.toLowerCase().includes(lowercaseQuery),
+          normalizeForSearch(building.name).includes(normalizedQuery) ||
+          normalizeForSearch(address).includes(normalizedQuery),
       )
       .slice(0, MAX_BUILDING_RESULTS)
       .map(({ building, address }) => {
@@ -187,9 +187,9 @@ export function MapSearch() {
   }, [buildingsResponse, trimmedQuery])
 
   const locationResults = useMemo<LocationResult[]>(() => {
-    const lowercaseQuery = trimmedQuery.toLowerCase()
+    const normalizedQuery = normalizeForSearch(trimmedQuery)
 
-    if (lowercaseQuery.length < MIN_QUERY_LENGTH) return []
+    if (normalizedQuery.length < MIN_QUERY_LENGTH) return []
     if (locationsResponse?.status !== 200) return []
 
     return locationsResponse.data
@@ -199,8 +199,8 @@ export function MapSearch() {
       }))
       .filter(
         ({ location, address }) =>
-          location.name.toLowerCase().includes(lowercaseQuery) ||
-          address.toLowerCase().includes(lowercaseQuery),
+          normalizeForSearch(location.name).includes(normalizedQuery) ||
+          normalizeForSearch(address).includes(normalizedQuery),
       )
       .slice(0, MAX_LOCATION_RESULTS)
       .map(({ location, address }) => {

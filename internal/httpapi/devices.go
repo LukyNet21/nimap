@@ -86,8 +86,8 @@ type ListDevicesInput struct {
 }
 
 type CreateDeviceRequest struct {
-	Code            *string                  `json:"code,omitempty" doc:"Leave it out or empty to get the next code of the device's type, such as SW-004. A code given here is used as is and does not move the type's counter."`
-	Name            string                   `json:"name" minLength:"1"`
+	Code            *string                  `json:"code,omitempty" maxLength:"50" doc:"Leave it out or empty to get the next code of the device's type, such as SW-004. A code given here is used as is and does not move the type's counter."`
+	Name            string                   `json:"name" minLength:"1" maxLength:"200"`
 	PhysicalLabel   *string                  `json:"physicalLabel,omitempty" doc:"What is actually written on the device"`
 	DeviceModelID   *uuid.UUID               `json:"deviceModelId,omitempty" doc:"Exactly one of deviceModelId and deviceTypeId; the type then comes from the model"`
 	DeviceTypeID    *uuid.UUID               `json:"deviceTypeId,omitempty" doc:"Exactly one of deviceModelId and deviceTypeId; for a device without a model"`
@@ -100,13 +100,17 @@ type CreateDeviceRequest struct {
 	Status          apitypes.LifecycleStatus `json:"status"`
 }
 
+func (r *CreateDeviceRequest) Resolve(huma.Context) []error {
+	return trimText(r)
+}
+
 type CreateDeviceInput struct {
 	Body CreateDeviceRequest
 }
 
 type UpdateDeviceRequest struct {
-	Code            string       `json:"code" minLength:"1" doc:"Changing the model or type never changes the code; only this field does"`
-	Name            string       `json:"name" minLength:"1"`
+	Code            string       `json:"code" minLength:"1" maxLength:"50" doc:"Changing the model or type never changes the code; only this field does"`
+	Name            string       `json:"name" minLength:"1" maxLength:"200"`
 	PhysicalLabel   *string      `json:"physicalLabel,omitempty" doc:"What is actually written on the device"`
 	DeviceModelID   *uuid.UUID   `json:"deviceModelId,omitempty" doc:"Exactly one of deviceModelId and deviceTypeId; the type then comes from the model"`
 	DeviceTypeID    *uuid.UUID   `json:"deviceTypeId,omitempty" doc:"Exactly one of deviceModelId and deviceTypeId; for a device without a model"`
@@ -116,6 +120,10 @@ type UpdateDeviceRequest struct {
 	Hostname        *string      `json:"hostname,omitempty" doc:"DNS name; stored in lowercase"`
 	Notes           *string      `json:"notes,omitempty"`
 	TagIDs          *[]uuid.UUID `json:"tagIds,omitempty" doc:"The device's tags, replacing the ones it has; leave it out to keep them"`
+}
+
+func (r *UpdateDeviceRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type UpdateDeviceInput struct {

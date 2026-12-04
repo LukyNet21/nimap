@@ -15,7 +15,10 @@ export interface CreateRoomRequest {
   description?: string;
   /** The floor the room is on; it cannot be changed later */
   floorId: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   notes?: string;
   /** The room number as it is written on the door */

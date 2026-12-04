@@ -8,7 +8,10 @@
 export interface ManufacturerRequest {
   /** A URL to the JSON Schema for this object. */
   readonly $schema?: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   notes?: string;
   /** Manufacturer tags, replacing the ones it has; leave it out to keep them */

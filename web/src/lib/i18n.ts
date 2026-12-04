@@ -37,6 +37,23 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
+// zod's own wording for a text of the wrong length reads as a schema
+// ("string musí mít >=1 znaků"); these say it the way the other errors do.
+zod.config({
+  customError: (issue) => {
+    if (issue.origin !== 'string') return undefined
+    if (issue.code === 'too_small') {
+      return Number(issue.minimum) === 1
+        ? i18n.t('validation.required')
+        : i18n.t('validation.tooShort', { count: Number(issue.minimum) })
+    }
+    if (issue.code === 'too_big') {
+      return i18n.t('validation.tooLong', { count: Number(issue.maximum) })
+    }
+    return undefined
+  },
+})
+
 /** Switches the strings, `<html lang>` and zod's validation messages. */
 export function applyLanguage(language: Language) {
   if (

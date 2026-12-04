@@ -34,6 +34,14 @@ export default {
   notFound: {
     title: 'Nenalezeno',
     description: 'Tento záznam neexistuje, nebo k němu nemáte přístup.',
+    page: 'Na této adrese žádná stránka není.',
+    home: 'Přejít na mapu',
+  },
+  crash: {
+    title: 'Něco se pokazilo',
+    description:
+      'Na stránce došlo k chybě. Načtěte ji znovu, nebo se vraťte na mapu.',
+    reload: 'Načíst znovu',
   },
   table: {
     search: 'Hledat…',
@@ -72,6 +80,15 @@ export default {
     wholeAboveZero: 'Zadejte celé číslo větší než nula',
     wholeFrom: 'Zadejte celé číslo od {{min}}',
     notLarger: 'Zadejte číslo nejvýše {{max}}',
+    required: 'Vyplňte toto pole',
+    tooShort_one: 'Zadejte aspoň {{count}} znak',
+    tooShort_few: 'Zadejte aspoň {{count}} znaky',
+    tooShort_many: 'Zadejte aspoň {{count}} znaku',
+    tooShort_other: 'Zadejte aspoň {{count}} znaků',
+    tooLong_one: 'Zadejte nejvýše {{count}} znak',
+    tooLong_few: 'Zadejte nejvýše {{count}} znaky',
+    tooLong_many: 'Zadejte nejvýše {{count}} znaku',
+    tooLong_other: 'Zadejte nejvýše {{count}} znaků',
   },
   lifecycle: {
     label: 'Stav',

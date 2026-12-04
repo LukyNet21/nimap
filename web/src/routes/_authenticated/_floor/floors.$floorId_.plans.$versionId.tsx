@@ -550,7 +550,7 @@ function Placing({
           )}
 
           {editable && (
-            <div className="sticky bottom-0 -mx-3 -mb-3 mt-auto border-t bg-(--panel-bg,var(--color-background)) px-3 py-2">
+            <div className="sticky -bottom-3 -mx-3 -mb-3 mt-auto border-t bg-(--panel-bg,var(--color-background)) px-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
                 {version.status === 'draft' && (
                   <Button disabled={busy} onClick={handleActivate}>

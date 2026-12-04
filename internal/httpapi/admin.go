@@ -26,7 +26,7 @@ type UserIdentityInput struct {
 
 type CreateUserInput struct {
 	Body struct {
-		Username string        `json:"username" minLength:"3" example:"admin" doc:"Account username"`
+		Username string        `json:"username" minLength:"3" maxLength:"100" example:"admin" doc:"Account username"`
 		Email    string        `json:"email" format:"email" doc:"Account email address"`
 		Password string        `json:"password" minLength:"8" doc:"Initial account password"`
 		Role     apitypes.Role `json:"role" doc:"Role the account starts with"`
@@ -36,7 +36,7 @@ type CreateUserInput struct {
 type UpdateUserInput struct {
 	ID   uuid.UUID `path:"id"`
 	Body struct {
-		Username string `json:"username" minLength:"3" doc:"New account username"`
+		Username string `json:"username" minLength:"3" maxLength:"100" doc:"New account username"`
 		Email    string `json:"email" format:"email" doc:"New account email address"`
 	}
 }

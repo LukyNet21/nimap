@@ -142,7 +142,7 @@ type UpdatePasswordInput struct {
 // has nothing to confirm with, so for it the session is enough.
 type UpdateAccountInput struct {
 	Body struct {
-		Username        string `json:"username" minLength:"3" example:"admin" doc:"New account username"`
+		Username        string `json:"username" minLength:"3" maxLength:"100" example:"admin" doc:"New account username"`
 		Email           string `json:"email" format:"email" doc:"New account email address"`
 		CurrentPassword string `json:"currentPassword" required:"false" doc:"Current account password, confirming the change; omitted when the account has none"`
 	}

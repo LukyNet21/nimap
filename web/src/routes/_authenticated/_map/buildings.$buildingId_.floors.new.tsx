@@ -52,7 +52,7 @@ function NewFloor() {
       const res = await createFloor.mutateAsync({
         data: {
           buildingId,
-          name: value.name,
+          name: value.name.trim(),
           number: value.number,
           elevation: parseElevation(value.elevation),
           status: value.status,

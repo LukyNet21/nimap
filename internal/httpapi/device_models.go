@@ -64,7 +64,7 @@ type ListDeviceModelsInput struct {
 type CreateDeviceModelRequest struct {
 	DeviceTypeID   uuid.UUID                `json:"deviceTypeId"`
 	ManufacturerID uuid.UUID                `json:"manufacturerId"`
-	Name           string                   `json:"name" minLength:"1"`
+	Name           string                   `json:"name" minLength:"1" maxLength:"200"`
 	DisplayName    *string                  `json:"displayName,omitempty" doc:"A friendlier name shown instead of the model name, such as hAP ax² for C52iG-5HaxD2HaxD-TC"`
 	PartNumber     *string                  `json:"partNumber,omitempty"`
 	Website        *string                  `json:"website,omitempty" doc:"The model's page on the manufacturer's site"`
@@ -87,6 +87,10 @@ type CreateDeviceModelRequest struct {
 	Status         apitypes.LifecycleStatus `json:"status"`
 }
 
+func (r *CreateDeviceModelRequest) Resolve(huma.Context) []error {
+	return trimText(r)
+}
+
 type CreateDeviceModelInput struct {
 	Body CreateDeviceModelRequest
 }
@@ -94,7 +98,7 @@ type CreateDeviceModelInput struct {
 type UpdateDeviceModelRequest struct {
 	DeviceTypeID   uuid.UUID              `json:"deviceTypeId"`
 	ManufacturerID uuid.UUID              `json:"manufacturerId"`
-	Name           string                 `json:"name" minLength:"1"`
+	Name           string                 `json:"name" minLength:"1" maxLength:"200"`
 	DisplayName    *string                `json:"displayName,omitempty" doc:"A friendlier name shown instead of the model name, such as hAP ax² for C52iG-5HaxD2HaxD-TC"`
 	PartNumber     *string                `json:"partNumber,omitempty"`
 	Website        *string                `json:"website,omitempty" doc:"The model's page on the manufacturer's site"`
@@ -114,6 +118,10 @@ type UpdateDeviceModelRequest struct {
 	EndOfSupport   *apitypes.Date         `json:"endOfSupport,omitempty" doc:"The day the manufacturer stops supporting the model (EOL); not before endOfSale"`
 	Notes          *string                `json:"notes,omitempty"`
 	TagIDs         *[]uuid.UUID           `json:"tagIds,omitempty" doc:"The model's tags, replacing the ones it has; leave it out to keep them"`
+}
+
+func (r *UpdateDeviceModelRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type UpdateDeviceModelInput struct {

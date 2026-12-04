@@ -55,19 +55,27 @@ function TagLink({ tag, kind }: { tag: TagRef; kind: TagKind }) {
   switch (kind) {
     case 'device':
       return (
-        <Link to="/devices" search={search}>
+        <Link to="/devices" search={search} className="max-w-full min-w-0">
           {badge}
         </Link>
       )
     case 'device_model':
       return (
-        <Link to="/devices/models" search={search}>
+        <Link
+          to="/devices/models"
+          search={search}
+          className="max-w-full min-w-0"
+        >
           {badge}
         </Link>
       )
     case 'manufacturer':
       return (
-        <Link to="/devices/manufacturers" search={search}>
+        <Link
+          to="/devices/manufacturers"
+          search={search}
+          className="max-w-full min-w-0"
+        >
           {badge}
         </Link>
       )
@@ -92,7 +100,7 @@ export function TagList({
   if (!tags || tags.length === 0) return null
 
   return (
-    <span className={cn('flex min-w-0 flex-wrap gap-1', className)}>
+    <span className={cn('flex max-w-full min-w-0 flex-wrap gap-1', className)}>
       {tags.map((tag) =>
         kind ? (
           <TagLink key={tag.id} tag={tag} kind={kind} />

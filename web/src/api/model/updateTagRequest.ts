@@ -10,6 +10,9 @@ export interface UpdateTagRequest {
   /** A URL to the JSON Schema for this object. */
   readonly $schema?: string;
   color: UpdateTagRequestColor;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
   name: string;
 }

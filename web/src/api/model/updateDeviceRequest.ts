@@ -11,6 +11,7 @@ export interface UpdateDeviceRequest {
   /**
      * Changing the model or type never changes the code; only this field does
      * @minLength 1
+     * @maxLength 50
      */
   code: string;
   /** Exactly one of deviceModelId and deviceTypeId; the type then comes from the model */
@@ -22,7 +23,10 @@ export interface UpdateDeviceRequest {
   inventoryNumber?: string;
   /** One IPv4 or IPv6 address, not a network */
   managementIp?: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   notes?: string;
   /** What is actually written on the device */

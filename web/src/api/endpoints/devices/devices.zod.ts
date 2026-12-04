@@ -95,17 +95,20 @@ export const ListDevicesResponse = zod.array(ListDevicesResponseItem)
  * Without a code, the device gets the next free code of its type.
  * @summary Creates a device
  */
+export const createDeviceBodyCodeMax = 50;
+
+export const createDeviceBodyNameMax = 200;
 
 
 
 export const CreateDeviceBody = zod.object({
-  "code": zod.string().optional().describe('Leave it out or empty to get the next code of the device\'s type, such as SW-004. A code given here is used as is and does not move the type\'s counter.'),
+  "code": zod.string().max(createDeviceBodyCodeMax).optional().describe('Leave it out or empty to get the next code of the device\'s type, such as SW-004. A code given here is used as is and does not move the type\'s counter.'),
   "deviceModelId": zod.string().optional().describe('Exactly one of deviceModelId and deviceTypeId; the type then comes from the model'),
   "deviceTypeId": zod.string().optional().describe('Exactly one of deviceModelId and deviceTypeId; for a device without a model'),
   "hostname": zod.string().optional().describe('DNS name; stored in lowercase'),
   "inventoryNumber": zod.string().optional(),
   "managementIp": zod.string().optional().describe('One IPv4 or IPv6 address, not a network'),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(createDeviceBodyNameMax),
   "notes": zod.string().optional(),
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
   "serialNumber": zod.string().optional(),
@@ -273,18 +276,20 @@ export const UpdateDeviceParams = zod.object({
   "id": zod.string()
 })
 
+export const updateDeviceBodyCodeMax = 50;
 
+export const updateDeviceBodyNameMax = 200;
 
 
 
 export const UpdateDeviceBody = zod.object({
-  "code": zod.string().min(1).describe('Changing the model or type never changes the code; only this field does'),
+  "code": zod.string().min(1).max(updateDeviceBodyCodeMax).describe('Changing the model or type never changes the code; only this field does'),
   "deviceModelId": zod.string().optional().describe('Exactly one of deviceModelId and deviceTypeId; the type then comes from the model'),
   "deviceTypeId": zod.string().optional().describe('Exactly one of deviceModelId and deviceTypeId; for a device without a model'),
   "hostname": zod.string().optional().describe('DNS name; stored in lowercase'),
   "inventoryNumber": zod.string().optional(),
   "managementIp": zod.string().optional().describe('One IPv4 or IPv6 address, not a network'),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(updateDeviceBodyNameMax),
   "notes": zod.string().optional(),
   "physicalLabel": zod.string().optional().describe('What is actually written on the device'),
   "serialNumber": zod.string().optional(),

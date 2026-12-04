@@ -105,7 +105,7 @@ export function TagsField({
   }
 
   return (
-    <Field>
+    <Field className="relative">
       <FieldLabel htmlFor={field.name} className={cn(hideLabel && 'sr-only')}>
         {t('label')}
       </FieldLabel>
@@ -145,10 +145,13 @@ export function TagsField({
                   <ComboboxChip
                     key={tag.id}
                     aria-label={tag.name}
-                    className={cn(tagColorStyles[tag.color].badge)}
+                    className={cn(
+                      'max-w-full',
+                      tagColorStyles[tag.color].badge,
+                    )}
                   >
                     <TagDot color={tag.color} className="size-1.5" />
-                    {tag.name}
+                    <span className="truncate">{tag.name}</span>
                   </ComboboxChip>
                 ))}
                 <ComboboxChipsInput

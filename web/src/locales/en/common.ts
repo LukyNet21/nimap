@@ -32,6 +32,14 @@ export default {
   notFound: {
     title: 'Not found',
     description: "This doesn't exist, or you don't have access to it.",
+    page: 'There is no page at this address.',
+    home: 'Go to the map',
+  },
+  crash: {
+    title: 'Something went wrong',
+    description:
+      'This page ran into an error. Reload it, or go back to the map.',
+    reload: 'Reload',
   },
   table: {
     search: 'Search…',
@@ -71,6 +79,11 @@ export default {
     wholeAboveZero: 'Enter a whole number above zero',
     wholeFrom: 'Enter a whole number from {{min}}',
     notLarger: 'Enter a number no larger than {{max}}',
+    required: 'Fill this in',
+    tooShort_one: 'Enter at least {{count}} character',
+    tooShort_other: 'Enter at least {{count}} characters',
+    tooLong_one: 'Enter at most {{count}} character',
+    tooLong_other: 'Enter at most {{count}} characters',
   },
   lifecycle: {
     label: 'Status',

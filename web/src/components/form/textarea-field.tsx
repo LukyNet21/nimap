@@ -27,7 +27,7 @@ export function TextareaField({
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
 
   return (
-    <Field data-invalid={isInvalid}>
+    <Field data-invalid={isInvalid} className="relative">
       <FieldLabel
         htmlFor={field.name}
         className={hideLabel ? 'sr-only' : undefined}

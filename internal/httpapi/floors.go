@@ -48,10 +48,14 @@ type ListFloorsInput struct {
 
 type CreateFloorRequest struct {
 	BuildingID uuid.UUID                `json:"buildingId" doc:"The building the floor belongs to; it cannot be changed later"`
-	Name       string                   `json:"name" minLength:"1"`
+	Name       string                   `json:"name" minLength:"1" maxLength:"200"`
 	Number     int16                    `json:"number" doc:"Unique within the building; 0 is usually the ground floor and basements are negative"`
 	Elevation  *float64                 `json:"elevation,omitempty" doc:"Height of the floor level in metres"`
 	Status     apitypes.LifecycleStatus `json:"status"`
+}
+
+func (r *CreateFloorRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type CreateFloorInput struct {
@@ -59,9 +63,13 @@ type CreateFloorInput struct {
 }
 
 type UpdateFloorRequest struct {
-	Name      string   `json:"name" minLength:"1"`
+	Name      string   `json:"name" minLength:"1" maxLength:"200"`
 	Number    int16    `json:"number" doc:"Unique within the building; 0 is usually the ground floor and basements are negative"`
 	Elevation *float64 `json:"elevation,omitempty" doc:"Height of the floor level in metres"`
+}
+
+func (r *UpdateFloorRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type UpdateFloorInput struct {

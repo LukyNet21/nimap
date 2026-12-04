@@ -32,7 +32,6 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
         size="sm"
         className="-ml-2 data-[sorted=true]:text-foreground"
         data-sorted={!!sorted}
-        aria-label={`Sort by ${column.id}`}
         onClick={column.getToggleSortingHandler()}
       >
         <span>{children}</span>

@@ -13,7 +13,10 @@ export interface CreateFloorRequest {
   buildingId: string;
   /** Height of the floor level in metres */
   elevation?: number;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   /** Unique within the building; 0 is usually the ground floor and basements are negative */
   number: number;

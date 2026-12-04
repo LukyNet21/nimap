@@ -35,13 +35,14 @@ export const ListFloorsResponse = zod.array(ListFloorsResponseItem)
 /**
  * @summary Creates a floor in a building
  */
+export const createFloorBodyNameMax = 200;
 
 
 
 export const CreateFloorBody = zod.object({
   "buildingId": zod.string().describe('The building the floor belongs to; it cannot be changed later'),
   "elevation": zod.number().optional().describe('Height of the floor level in metres'),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(createFloorBodyNameMax),
   "number": zod.int().describe('Unique within the building; 0 is usually the ground floor and basements are negative'),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived'])
 })
@@ -102,12 +103,13 @@ export const UpdateFloorParams = zod.object({
   "id": zod.string()
 })
 
+export const updateFloorBodyNameMax = 200;
 
 
 
 export const UpdateFloorBody = zod.object({
   "elevation": zod.number().optional().describe('Height of the floor level in metres'),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(updateFloorBodyNameMax),
   "number": zod.int().describe('Unique within the building; 0 is usually the ground floor and basements are negative')
 })
 

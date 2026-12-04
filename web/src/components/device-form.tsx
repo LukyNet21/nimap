@@ -1,3 +1,4 @@
+import { trimmedText } from '#/lib/utils'
 import { useListDeviceModels } from '#/api/device-models/device-models'
 import { useListDeviceTypes } from '#/api/device-types/device-types'
 import { useListDevices } from '#/api/devices/devices'
@@ -204,8 +205,8 @@ export function DeviceForm({
               <form.Field
                 name="name"
                 validators={{
-                  onChange: CreateDeviceBody.shape.name,
-                  onSubmit: CreateDeviceBody.shape.name,
+                  onChange: trimmedText(CreateDeviceBody.shape.name),
+                  onSubmit: trimmedText(CreateDeviceBody.shape.name),
                 }}
                 children={(field) => (
                   <TextField

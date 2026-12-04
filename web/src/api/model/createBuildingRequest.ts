@@ -15,7 +15,10 @@ export interface CreateBuildingRequest {
   footprint: MultiPolygon;
   /** The location this building stands in; omit for one that has not been placed yet */
   locationId?: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   notes?: string;
   status: CreateBuildingRequestStatus;

@@ -53,6 +53,7 @@ export const ListRoomsResponse = zod.array(ListRoomsResponseItem)
 /**
  * @summary Creates a room on a floor
  */
+export const createRoomBodyNameMax = 200;
 
 
 
@@ -60,7 +61,7 @@ export const CreateRoomBody = zod.object({
   "department": zod.string().optional().describe('Department or person responsible for the room'),
   "description": zod.string().optional(),
   "floorId": zod.string().describe('The floor the room is on; it cannot be changed later'),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(createRoomBodyNameMax),
   "notes": zod.string().optional(),
   "number": zod.string().optional().describe('The room number as it is written on the door'),
   "outline": zod.object({
@@ -159,13 +160,14 @@ export const UpdateRoomParams = zod.object({
   "id": zod.string()
 })
 
+export const updateRoomBodyNameMax = 200;
 
 
 
 export const UpdateRoomBody = zod.object({
   "department": zod.string().optional().describe('Department or person responsible for the room'),
   "description": zod.string().optional(),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(updateRoomBodyNameMax),
   "notes": zod.string().optional(),
   "number": zod.string().optional().describe('The room number as it is written on the door'),
   "outline": zod.object({

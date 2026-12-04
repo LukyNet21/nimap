@@ -3,6 +3,7 @@ import type { LocationResponse } from '#/api/model'
 import { formatAddress } from '#/lib/address'
 import { ALL_LIFECYCLE_STATUSES } from '#/lib/lifecycle'
 import type { LifecycleStatus } from '#/lib/lifecycle'
+import { compareText, normalizeForSearch } from '#/lib/utils'
 
 interface LocationNode {
   location: LocationResponse
@@ -58,12 +59,7 @@ export function buildLocationTree(
 }
 
 function sortNodes(nodes: LocationNode[]) {
-  nodes.sort((a, b) =>
-    a.location.name.localeCompare(b.location.name, undefined, {
-      numeric: true,
-      sensitivity: 'base',
-    }),
-  )
+  nodes.sort((a, b) => compareText(a.location.name, b.location.name))
 
   for (const node of nodes) sortNodes(node.children)
 }
@@ -77,7 +73,7 @@ export function flattenLocationTree(
   roots: readonly LocationNode[],
   options: LocationTreeOptions,
 ): LocationTreeRow[] {
-  const query = normalize(options.query ?? '')
+  const query = normalizeForSearch(options.query ?? '')
   const collapsed = query ? undefined : options.collapsed
   const statuses = new Set<string>(options.statuses)
 
@@ -154,17 +150,9 @@ function matchesQuery(location: LocationResponse, query: string): boolean {
   if (!query) return true
 
   return (
-    normalize(location.name).includes(query) ||
-    normalize(formatAddress(location.address)).includes(query)
+    normalizeForSearch(location.name).includes(query) ||
+    normalizeForSearch(formatAddress(location.address)).includes(query)
   )
-}
-
-function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim()
 }
 
 export function useAllLocations() {

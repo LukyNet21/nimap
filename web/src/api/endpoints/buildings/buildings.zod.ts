@@ -51,6 +51,7 @@ export const ListBuildingsResponse = zod.array(ListBuildingsResponseItem)
  * @summary Creates a building
  */
 export const createBuildingBodyAddressCountryRegExp = new RegExp('^[A-Za-z]{2}$');
+export const createBuildingBodyNameMax = 200;
 
 
 
@@ -66,7 +67,7 @@ export const CreateBuildingBody = zod.object({
   "type": zod.enum(['MultiPolygon']).describe('GeoJSON geometry type')
 }),
   "locationId": zod.string().optional().describe('The location this building stands in; omit for one that has not been placed yet'),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(createBuildingBodyNameMax),
   "notes": zod.string().optional(),
   "status": zod.enum(['planned', 'active', 'decommissioned', 'archived'])
 })
@@ -157,6 +158,7 @@ export const UpdateBuildingParams = zod.object({
 })
 
 export const updateBuildingBodyAddressCountryRegExp = new RegExp('^[A-Za-z]{2}$');
+export const updateBuildingBodyNameMax = 200;
 
 
 
@@ -172,7 +174,7 @@ export const UpdateBuildingBody = zod.object({
   "type": zod.enum(['MultiPolygon']).describe('GeoJSON geometry type')
 }),
   "locationId": zod.string().optional().describe('The location this building stands in; omit to detach it from the one it sits in now'),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(updateBuildingBodyNameMax),
   "notes": zod.string().optional()
 })
 

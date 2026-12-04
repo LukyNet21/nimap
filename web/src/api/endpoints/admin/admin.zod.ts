@@ -37,6 +37,7 @@ export const ListUsersResponse = zod.array(ListUsersResponseItem)
 export const createUserBodyPasswordMin = 8;
 
 export const createUserBodyUsernameMin = 3;
+export const createUserBodyUsernameMax = 100;
 
 
 
@@ -44,7 +45,7 @@ export const CreateUserBody = zod.object({
   "email": zod.email().describe('Account email address'),
   "password": zod.string().min(createUserBodyPasswordMin).describe('Initial account password'),
   "role": zod.enum(['viewer', 'editor', 'admin']).describe('Role the account starts with'),
-  "username": zod.string().min(createUserBodyUsernameMin).describe('Account username')
+  "username": zod.string().min(createUserBodyUsernameMin).max(createUserBodyUsernameMax).describe('Account username')
 })
 
 export const CreateUserResponse = zod.object({
@@ -111,12 +112,13 @@ export const UpdateUserParams = zod.object({
 })
 
 export const updateUserBodyUsernameMin = 3;
+export const updateUserBodyUsernameMax = 100;
 
 
 
 export const UpdateUserBody = zod.object({
   "email": zod.email().describe('New account email address'),
-  "username": zod.string().min(updateUserBodyUsernameMin).describe('New account username')
+  "username": zod.string().min(updateUserBodyUsernameMin).max(updateUserBodyUsernameMax).describe('New account username')
 })
 
 export const UpdateUserResponse = zod.object({

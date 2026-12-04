@@ -11,13 +11,14 @@ import * as zod from 'zod';
  * @summary Update the current user's username and email
  */
 export const updateAccountBodyUsernameMin = 3;
+export const updateAccountBodyUsernameMax = 100;
 
 
 
 export const UpdateAccountBody = zod.object({
   "currentPassword": zod.string().optional().describe('Current account password, confirming the change; omitted when the account has none'),
   "email": zod.email().describe('New account email address'),
-  "username": zod.string().min(updateAccountBodyUsernameMin).describe('New account username')
+  "username": zod.string().min(updateAccountBodyUsernameMin).max(updateAccountBodyUsernameMax).describe('New account username')
 })
 
 export const UpdateAccountResponse = zod.object({

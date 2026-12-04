@@ -51,6 +51,7 @@ export const ListLocationsResponse = zod.array(ListLocationsResponseItem)
  * @summary Creates a location
  */
 export const createLocationBodyAddressCountryRegExp = new RegExp('^[A-Za-z]{2}$');
+export const createLocationBodyNameMax = 200;
 
 export const createLocationBodyRepresentativePointCoordinatesMin = 2;
 export const createLocationBodyRepresentativePointCoordinatesMax = 3;
@@ -68,7 +69,7 @@ export const CreateLocationBody = zod.object({
   "coordinates": zod.array(zod.array(zod.array(zod.array(zod.number())))).describe('An array of polygons, each an array of linear rings of [longitude, latitude] positions; a ring\'s first entry is its exterior boundary and the rest are holes'),
   "type": zod.enum(['MultiPolygon']).describe('GeoJSON geometry type')
 }).optional().describe('The boundary of the location; omit for one whose extent nobody has established yet'),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(createLocationBodyNameMax),
   "notes": zod.string().optional(),
   "parentId": zod.string().optional().describe('The location this one sits inside; omit for a location that stands on its own'),
   "representativePoint": zod.object({
@@ -182,6 +183,7 @@ export const UpdateLocationParams = zod.object({
 })
 
 export const updateLocationBodyAddressCountryRegExp = new RegExp('^[A-Za-z]{2}$');
+export const updateLocationBodyNameMax = 200;
 
 export const updateLocationBodyRepresentativePointCoordinatesMin = 2;
 export const updateLocationBodyRepresentativePointCoordinatesMax = 3;
@@ -199,7 +201,7 @@ export const UpdateLocationBody = zod.object({
   "coordinates": zod.array(zod.array(zod.array(zod.array(zod.number())))).describe('An array of polygons, each an array of linear rings of [longitude, latitude] positions; a ring\'s first entry is its exterior boundary and the rest are holes'),
   "type": zod.enum(['MultiPolygon']).describe('GeoJSON geometry type')
 }).optional().describe('The boundary of the location; omit for one whose extent nobody has established yet'),
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(updateLocationBodyNameMax),
   "notes": zod.string().optional(),
   "parentId": zod.string().optional().describe('The location this one sits inside; omit to move it to the top level'),
   "representativePoint": zod.object({

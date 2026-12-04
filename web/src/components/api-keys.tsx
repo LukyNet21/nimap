@@ -14,7 +14,7 @@ import { ConfirmDialog } from '#/components/confirm-dialog'
 import { AlertDialog, AlertDialogTrigger } from '#/components/ui/alert-dialog'
 import { Button } from '#/components/ui/button'
 import { toast } from '#/components/ui/toast'
-import { cn } from '#/lib/utils'
+import { cn, trimmedText } from '#/lib/utils'
 import { useForm } from '@tanstack/react-form'
 import { useQueryClient } from '@tanstack/react-query'
 import { Copy, KeyRound } from 'lucide-react'
@@ -119,8 +119,8 @@ function CreateApiKeyForm({
       <form.Field
         name="name"
         validators={{
-          onChange: CreateApiKeyBody.shape.name,
-          onSubmit: CreateApiKeyBody.shape.name,
+          onChange: trimmedText(CreateApiKeyBody.shape.name),
+          onSubmit: trimmedText(CreateApiKeyBody.shape.name),
         }}
         children={(field) => (
           <TextField

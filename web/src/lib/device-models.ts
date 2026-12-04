@@ -220,7 +220,7 @@ export function deviceModelToRequest(values: DeviceModelFormValues) {
   return {
     deviceTypeId: values.deviceTypeId,
     manufacturerId: values.manufacturerId,
-    name: values.name,
+    name: values.name.trim(),
     displayName: optional(values.displayName),
     variant: optional(values.variant),
     partNumber: optional(values.partNumber),

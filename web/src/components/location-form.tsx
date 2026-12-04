@@ -18,7 +18,7 @@ import { TextareaField } from '#/components/form/textarea-field'
 import { FormSection } from '#/components/form-section'
 import { addressToRequest, addressToValue, emptyAddress } from '#/lib/address'
 import { useWorldMap } from '#/lib/map'
-import { optional } from '#/lib/utils'
+import { optional, trimmedText } from '#/lib/utils'
 import { useForm } from '@tanstack/react-form'
 import type { ReactElement } from 'react'
 import { useEffect } from 'react'
@@ -68,7 +68,7 @@ export function locationToValues(
 export function locationToRequest(values: LocationFormValues) {
   return {
     parentId: values.parentId,
-    name: values.name,
+    name: values.name.trim(),
     address: addressToRequest(values.address),
     area: values.area,
     representativePoint: values.representativePoint,
@@ -146,7 +146,9 @@ export function LocationForm({
           <FormSection title={t('form.location')}>
             <form.Field
               name="name"
-              validators={{ onChange: CreateLocationBody.shape.name }}
+              validators={{
+                onChange: trimmedText(CreateLocationBody.shape.name),
+              }}
               children={(field) => (
                 <TextField
                   field={field}

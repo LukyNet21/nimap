@@ -12,7 +12,10 @@ export interface UpdateRoomRequest {
   /** Department or person responsible for the room */
   department?: string;
   description?: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   notes?: string;
   /** The room number as it is written on the door */

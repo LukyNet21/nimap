@@ -14,7 +14,10 @@ export interface UpdateBuildingRequest {
   footprint: MultiPolygon;
   /** The location this building stands in; omit to detach it from the one it sits in now */
   locationId?: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
   name: string;
   notes?: string;
 }

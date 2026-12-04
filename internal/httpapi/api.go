@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"errors"
+	"reflect"
+	"strings"
 
 	"github.com/alexedwards/scs/v2"
 	"github.com/danielgtaylor/huma/v2"
@@ -13,6 +15,7 @@ import (
 	"github.com/nimap-dev/nimap/internal/auth"
 	"github.com/nimap-dev/nimap/internal/db/gen"
 	"github.com/nimap-dev/nimap/internal/media"
+	"github.com/nimap-dev/nimap/internal/text"
 )
 
 // NewAPI creates the huma API on router and registers every operation.
@@ -89,4 +92,34 @@ func isStillReferenced(err error) bool {
 	var pgErr *pgconn.PgError
 
 	return errors.As(err, &pgErr) && (pgErr.Code == "23001" || pgErr.Code == "23503")
+}
+
+// trimText trims the text fields of a request body before its handler sees
+// them. A blank optional field becomes a missing one, and a blank required one
+// (a string with a minLength, which spaces alone satisfy) is refused.
+func trimText(body any) []error {
+	value := reflect.ValueOf(body).Elem()
+
+	var errs []error
+	for i := range value.NumField() {
+		field := value.Type().Field(i)
+		switch {
+		case field.Type.Kind() == reflect.String:
+			trimmed := strings.TrimSpace(value.Field(i).String())
+			value.Field(i).SetString(trimmed)
+			if trimmed == "" && field.Tag.Get("minLength") != "" {
+				name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+				errs = append(errs, &huma.ErrorDetail{
+					Location: "body." + name,
+					Message:  "cannot be blank",
+					Value:    "",
+				})
+			}
+		case field.Type == reflect.TypeFor[*string]():
+			trimmed := text.TrimmedOrNil(value.Field(i).Interface().(*string))
+			value.Field(i).Set(reflect.ValueOf(trimmed))
+		}
+	}
+
+	return errs
 }

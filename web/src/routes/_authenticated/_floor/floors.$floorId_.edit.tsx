@@ -78,7 +78,7 @@ function EditFloorForm({ floor }: { floor: FloorResponse }) {
       const res = await updateFloor.mutateAsync({
         id: floor.id,
         data: {
-          name: value.name,
+          name: value.name.trim(),
           number: value.number,
           elevation: parseElevation(value.elevation),
         },

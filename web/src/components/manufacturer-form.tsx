@@ -6,7 +6,7 @@ import { TextField } from '#/components/form/text-field'
 import { TagsField } from '#/components/form/tags-field'
 import { TextareaField } from '#/components/form/textarea-field'
 import { FormSection } from '#/components/form-section'
-import { optional } from '#/lib/utils'
+import { optional, trimmedText } from '#/lib/utils'
 import { websiteSchema } from '#/lib/website'
 import { useForm } from '@tanstack/react-form'
 import type { ReactElement } from 'react'
@@ -41,7 +41,7 @@ export function manufacturerToValues(
 /** The fields create and update share; an empty field is left out. */
 export function manufacturerToRequest(values: ManufacturerFormValues) {
   return {
-    name: values.name,
+    name: values.name.trim(),
     website: optional(values.website),
     notes: optional(values.notes),
     tagIds: values.tagIds,
@@ -91,7 +91,9 @@ export function ManufacturerForm({
             <FormSection title={t('fields.manufacturer')}>
               <form.Field
                 name="name"
-                validators={{ onChange: CreateManufacturerBody.shape.name }}
+                validators={{
+                  onChange: trimmedText(CreateManufacturerBody.shape.name),
+                }}
                 children={(field) => (
                   <TextField
                     field={field}

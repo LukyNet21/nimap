@@ -20,12 +20,16 @@ import (
 
 type CreateLocationRequest struct {
 	ParentID            *uuid.UUID               `json:"parentId,omitempty" doc:"The location this one sits inside; omit for a location that stands on its own"`
-	Name                string                   `json:"name" minLength:"1"`
+	Name                string                   `json:"name" minLength:"1" maxLength:"200"`
 	Address             *apitypes.Address        `json:"address,omitempty"`
 	Area                *apitypes.MultiPolygon   `json:"area,omitempty" doc:"The boundary of the location; omit for one whose extent nobody has established yet"`
 	RepresentativePoint *apitypes.Point          `json:"representativePoint,omitempty"`
 	Notes               *string                  `json:"notes,omitempty"`
 	Status              apitypes.LifecycleStatus `json:"status"`
+}
+
+func (r *CreateLocationRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type CreateLocationInput struct {
@@ -34,11 +38,15 @@ type CreateLocationInput struct {
 
 type UpdateLocationRequest struct {
 	ParentID            *uuid.UUID             `json:"parentId,omitempty" doc:"The location this one sits inside; omit to move it to the top level"`
-	Name                string                 `json:"name" minLength:"1"`
+	Name                string                 `json:"name" minLength:"1" maxLength:"200"`
 	Address             *apitypes.Address      `json:"address,omitempty"`
 	Area                *apitypes.MultiPolygon `json:"area,omitempty" doc:"The boundary of the location; omit for one whose extent nobody has established yet"`
 	RepresentativePoint *apitypes.Point        `json:"representativePoint,omitempty"`
 	Notes               *string                `json:"notes,omitempty"`
+}
+
+func (r *UpdateLocationRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type UpdateLocationStatusRequest struct {

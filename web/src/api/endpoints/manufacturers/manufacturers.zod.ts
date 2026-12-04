@@ -33,11 +33,12 @@ export const ListManufacturersResponse = zod.array(ListManufacturersResponseItem
 /**
  * @summary Creates a manufacturer
  */
+export const createManufacturerBodyNameMax = 200;
 
 
 
 export const CreateManufacturerBody = zod.object({
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(createManufacturerBodyNameMax),
   "notes": zod.string().optional(),
   "tagIds": zod.array(zod.string()).optional().describe('Manufacturer tags, replacing the ones it has; leave it out to keep them'),
   "website": zod.string().optional()
@@ -97,11 +98,12 @@ export const UpdateManufacturerParams = zod.object({
   "id": zod.string()
 })
 
+export const updateManufacturerBodyNameMax = 200;
 
 
 
 export const UpdateManufacturerBody = zod.object({
-  "name": zod.string().min(1),
+  "name": zod.string().min(1).max(updateManufacturerBodyNameMax),
   "notes": zod.string().optional(),
   "tagIds": zod.array(zod.string()).optional().describe('Manufacturer tags, replacing the ones it has; leave it out to keep them'),
   "website": zod.string().optional()

@@ -62,7 +62,7 @@ export function deviceToValues(device: DeviceResponse): DeviceFormValues {
 export function deviceToRequest(values: DeviceFormValues) {
   return {
     code: optional(values.code.trim()),
-    name: values.name,
+    name: values.name.trim(),
     physicalLabel: optional(values.physicalLabel),
     deviceModelId: values.kind === 'model' ? values.deviceModelId : undefined,
     deviceTypeId: values.kind === 'type' ? values.deviceTypeId : undefined,

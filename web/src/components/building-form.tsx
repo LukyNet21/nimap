@@ -16,7 +16,7 @@ import { FormSection } from '#/components/form-section'
 import { addressToRequest, addressToValue, emptyAddress } from '#/lib/address'
 import type { AddressValue } from '#/lib/address'
 import { useWorldMap } from '#/lib/map'
-import { optional } from '#/lib/utils'
+import { optional, trimmedText } from '#/lib/utils'
 import { useForm } from '@tanstack/react-form'
 import { useEffect } from 'react'
 import type { ReactElement } from 'react'
@@ -63,7 +63,7 @@ export function buildingToRequest(
   footprint: MultiPolygon,
 ) {
   return {
-    name: values.name,
+    name: values.name.trim(),
     locationId: values.locationId,
     address: addressToRequest(values.address),
     footprint,
@@ -128,7 +128,9 @@ export function BuildingForm({
           <FormSection title={t('form.building')}>
             <form.Field
               name="name"
-              validators={{ onChange: CreateBuildingBody.shape.name }}
+              validators={{
+                onChange: trimmedText(CreateBuildingBody.shape.name),
+              }}
               children={(field) => (
                 <TextField
                   field={field}

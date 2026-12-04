@@ -1,3 +1,4 @@
+import { trimmedText } from '#/lib/utils'
 import { useListDeviceTypes } from '#/api/device-types/device-types'
 import { CreateDeviceModelBody } from '#/api/endpoints/device-models/device-models.zod'
 import { useListManufacturers } from '#/api/manufacturers/manufacturers'
@@ -135,8 +136,8 @@ export function DeviceModelForm({
                 <form.Field
                   name="name"
                   validators={{
-                    onChange: CreateDeviceModelBody.shape.name,
-                    onSubmit: CreateDeviceModelBody.shape.name,
+                    onChange: trimmedText(CreateDeviceModelBody.shape.name),
+                    onSubmit: trimmedText(CreateDeviceModelBody.shape.name),
                   }}
                   children={(field) => (
                     <TextField

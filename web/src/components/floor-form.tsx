@@ -1,3 +1,4 @@
+import { trimmedText } from '#/lib/utils'
 import { CreateFloorBody } from '#/api/endpoints/floors/floors.zod'
 import type { CreateFloorRequestStatus, FloorResponse } from '#/api/model'
 import { DetailGrid } from '#/components/detail-list'
@@ -107,7 +108,7 @@ export function FloorForm({
           <FormSection title={t('form.floor')}>
             <form.Field
               name="name"
-              validators={{ onChange: CreateFloorBody.shape.name }}
+              validators={{ onChange: trimmedText(CreateFloorBody.shape.name) }}
               children={(field) => (
                 <TextField
                   field={field}

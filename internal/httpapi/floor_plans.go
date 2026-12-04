@@ -76,6 +76,10 @@ type CreateFloorPlanVersionRequest struct {
 	Description   *string   `json:"description,omitempty" minLength:"1"`
 }
 
+func (r *CreateFloorPlanVersionRequest) Resolve(huma.Context) []error {
+	return trimText(r)
+}
+
 type CreateFloorPlanVersionInput struct {
 	FloorID uuid.UUID `path:"id"`
 	Body    CreateFloorPlanVersionRequest

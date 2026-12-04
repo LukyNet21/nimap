@@ -333,7 +333,7 @@ function TagDialog({
 
           <form
             id="tag-form"
-            className="grid gap-4"
+            className="grid min-w-0 grid-cols-1 gap-4"
             onSubmit={(event) => {
               event.preventDefault()
               void save()

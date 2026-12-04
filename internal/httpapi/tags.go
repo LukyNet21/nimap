@@ -41,8 +41,12 @@ type ListTagsInput struct {
 
 type CreateTagRequest struct {
 	Kind  apitypes.TagKind   `json:"kind"`
-	Name  string             `json:"name" minLength:"1"`
+	Name  string             `json:"name" minLength:"1" maxLength:"50"`
 	Color *apitypes.TagColor `json:"color,omitempty" doc:"Leave it out to get the next colour of the palette"`
+}
+
+func (r *CreateTagRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type CreateTagInput struct {
@@ -50,8 +54,12 @@ type CreateTagInput struct {
 }
 
 type UpdateTagRequest struct {
-	Name  string            `json:"name" minLength:"1"`
+	Name  string            `json:"name" minLength:"1" maxLength:"50"`
 	Color apitypes.TagColor `json:"color"`
+}
+
+func (r *UpdateTagRequest) Resolve(huma.Context) []error {
+	return trimText(r)
 }
 
 type UpdateTagInput struct {
